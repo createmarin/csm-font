@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSM-Hub | クリエイティブスタジオ眞凛 総合ポータル</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        led: {
+                            orange: '#FF8800',
+                            green: '#00FF66',
+                            red: '#FF3333',
+                            yellow: '#FFCC00',
+                            cyan: '#00E5FF'
+                        },
+                        shinkansen: {
+                            blue: '#003399',
+                            silver: '#E2E8F0',
+                            dark: '#0B0F19'
+                        }
+                    },
+                    fontFamily: {
+                        dot: ['"DotGothic16"', 'monospace'],
+                        chakra: ['"Chakra Petch"', 'sans-serif'],
+                        sans: ['"Noto Sans JP"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ステーショナリー・レトロLEDディスプレイ風シャドウと背景効果 */
+        .led-board {
+            background-color: #0d0d0d;
+            background-image: 
+                radial-gradient(#1e293b 15%, transparent 16%),
+                radial-gradient(#1e293b 15%, transparent 16%);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.9), 0 0 15px rgba(255, 136, 0, 0.15);
+        }
+
+        .text-glow-orange {
+            text-shadow: 0 0 8px rgba(255, 136, 0, 0.8), 0 0 15px rgba(255, 136, 0, 0.4);
+        }
+
+        .text-glow-green {
+            text-shadow: 0 0 8px rgba(0, 255, 102, 0.8), 0 0 15px rgba(0, 255, 102, 0.4);
+        }
+
+        .text-glow-cyan {
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.8), 0 0 15px rgba(0, 229, 255, 0.4);
+        }
+
+        .station-sign {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 85%, #cbd5e1 100%);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 0 10px rgba(0, 51, 153, 0.2);
+        }
+
+        .ic-card-glow {
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+
+        /* 掲示板テキスト用のアニメーション */
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 22s linear infinite;
+        }
+
+        /* スクロールバーのカスタマイズ */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00E5FF;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-led-cyan selection:text-slate-950">
+
+    <!-- 音響再生ガイドモーダル/トースト (音効果を有効化するため) -->
+    <div id="audio-toast" class="fixed top-4 right-4 z-50 bg-slate-900/90 border border-slate-700 backdrop-blur-md px-4 py-3 rounded-lg shadow-2xl flex items-center gap-3 transition-opacity duration-300">
+        <i data-lucide="volume-2" class="w-5 h-5 text-led-cyan animate-pulse"></i>
+        <span class="text-xs text-slate-300">クリック等アクションで発車ベル/改札音（Web Audio）が再生されます</span>
+        <button onclick="dismissAudioToast()" class="text-slate-400 hover:text-white text-xs bg-slate-800 p-1 rounded">✕</button>
+    </div>
+
+    <!-- 1. 駅名標風ヘッダー (JR西日本/新幹線スタイルのモダンアレンジ) -->
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 py-3 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            
+            <!-- JR駅名標デザイン -->
+            <div class="station-sign rounded-md px-6 py-2.5 w-full md:w-auto text-slate-900 border-2 border-slate-300 flex items-center justify-between gap-6">
+                <!-- 外部SNS -->
+                <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="group flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-shinkansen-blue transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"></i>
+                    <span>公式 X</span>
+                </a>
+
+                <!-- 駅名（中央） -->
+                <div class="text-center px-4 border-x-2 border-slate-300">
+                    <div class="text-[10px] tracking-widest font-bold text-shinkansen-blue uppercase font-chakra">Shin-Yamaguchi</div>
+                    <div class="text-xl md:text-2xl font-black tracking-wider flex items-center justify-center gap-1">
+                        <span>CSM-Hub</span>
+                        <span class="text-xs px-1.5 py-0.5 bg-shinkansen-blue text-white rounded font-normal">新山口</span>
+                    </div>
+                    <div class="text-[9px] text-slate-500 font-medium">クリエイティブスタジオ眞凛</div>
+                </div>
+
+                <!-- CSMストア -->
+                <button onclick="switchTab('store')" class="group flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-shinkansen-blue transition-colors">
+                    <span>CSMストア</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
+                </button>
+            </div>
+
+            <!-- ステータス ＆ 時計バー -->
+            <div class="flex items-center gap-4 text-xs font-chakra">
+                <!-- ログイン改札ステータス -->
+                <div id="header-ic-status" onclick="switchTab('id')" class="cursor-pointer bg-slate-900 border border-slate-800 hover:border-led-cyan px-3 py-1.5 rounded-full flex items-center gap-2 transition-all">
+                    <span class="w-2 h-2 rounded-full bg-red-500" id="ic-indicator-dot"></span>
+                    <span id="ic-status-text" class="text-slate-400 font-bold">CSM-ID: 未改札</span>
+                    <i data-lucide="credit-card" class="w-3.5 h-3.5 text-slate-400"></i>
+                </div>
+
+                <!-- リアルタイム時計 (発車標連動) -->
+                <div class="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-led-orange"></i>
+                    <span id="realtime-clock" class="font-dot text-sm text-led-orange text-glow-orange tracking-wider">12:00:00</span>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- メインコンテンツエリア -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 space-y-8">
+
+        <!-- 2. 大型LED発車標（電光掲示板）エリア -->
+        <section class="led-board border-2 border-slate-800 rounded-xl p-4 md:p-6 font-dot relative overflow-hidden">
+            <!-- 掲示板ヘッダー -->
+            <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 mb-4 gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="bg-led-orange text-slate-950 font-bold px-2 py-0.5 rounded text-xs font-sans">新山口駅 発車案内</span>
+                    <h2 class="text-led-orange text-glow-orange text-base md:text-lg font-bold tracking-widest">CSM TERMINAL INFORMATION</h2>
+                </div>
+                <!-- 種別フィルターボタン -->
+                <div class="flex items-center gap-1.5 text-xs font-sans">
+                    <span class="text-slate-500 mr-1 hidden sm:inline">種別絞込:</span>
+                    <button onclick="filterBoard('ALL')" class="filter-btn active bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700">すべて</button>
+                    <button onclick="filterBoard('特急')" class="filter-btn bg-slate-800 hover:bg-slate-700 text-led-orange px-2.5 py-1 rounded border border-slate-700">特急(Media)</button>
+                    <button onclick="filterBoard('快速')" class="filter-btn bg-slate-800 hover:bg-slate-700 text-led-green px-2.5 py-1 rounded border border-slate-700">快速(Shop)</button>
+                    <button onclick="filterBoard('各停')" class="filter-btn bg-slate-800 hover:bg-slate-700 text-led-cyan px-2.5 py-1 rounded border border-slate-700">各停(ID)</button>
+                </div>
+            </div>
+
+            <!-- 掲示板グリッドテーブル -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                        <tr class="text-slate-500 text-xs border-b border-slate-800/60 pb-2">
+                            <th class="py-1 px-2 w-20">のりば</th>
+                            <th class="py-1 px-2 w-24">種別</th>
+                            <th class="py-1 px-2 w-24">時刻</th>
+                            <th class="py-1 px-3">行先 / サービス名</th>
+                            <th class="py-1 px-3">最新更新・トピックス</th>
+                            <th class="py-1 px-2 text-right">状況</th>
+                        </tr>
+                    </thead>
+                    <tbody id="board-rows" class="divide-y divide-slate-900/80 text-sm font-dot tracking-wide">
+                        <!-- JSで動的生成 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 電光掲示板下部テロップ -->
+            <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center gap-3 text-xs overflow-hidden">
+                <span class="bg-led-red text-white text-[10px] font-sans font-bold px-1.5 py-0.5 rounded shrink-0">お知らせ</span>
+                <div class="overflow-hidden w-full relative">
+                    <div class="animate-marquee text-led-yellow text-glow-orange">
+                        クリエイティブスタジオ眞凛ポータル「CSM-Hub」へようこそ！ 新山口駅コンコースから各線（Bilog・CSMストア・CSM-ID改札）へお乗り換えいただけます。ICカードタッチで限定体験をお楽しみください。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. のりかえ案内（トラック・タブナビゲーション） -->
+        <nav class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            <button onclick="switchTab('bilog')" id="nav-bilog" class="track-nav-btn active group relative bg-slate-900 hover:bg-slate-800 border-2 border-led-orange rounded-xl p-4 text-left transition-all overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold font-chakra text-led-orange bg-led-orange/10 px-2 py-0.5 rounded border border-led-orange/30">1番線</span>
+                    <i data-lucide="newspaper" class="w-5 h-5 text-led-orange"></i>
+                </div>
+                <div class="text-base font-bold text-slate-100">Bilog線</div>
+                <div class="text-xs text-slate-400 mt-1">Web Media & Articles</div>
+            </button>
+
+            <button onclick="switchTab('store')" id="nav-store" class="track-nav-btn group relative bg-slate-900 hover:bg-slate-800 border-2 border-slate-800 rounded-xl p-4 text-left transition-all overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold font-chakra text-led-green bg-led-green/10 px-2 py-0.5 rounded border border-led-green/30">2番線</span>
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-led-green"></i>
+                </div>
+                <div class="text-base font-bold text-slate-100">CSMストア線</div>
+                <div class="text-xs text-slate-400 mt-1">Official Goods Shop</div>
+            </button>
+
+            <button onclick="switchTab('id')" id="nav-id" class="track-nav-btn group relative bg-slate-900 hover:bg-slate-800 border-2 border-slate-800 rounded-xl p-4 text-left transition-all overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold font-chakra text-led-cyan bg-led-cyan/10 px-2 py-0.5 rounded border border-led-cyan/30">3番线</span>
+                    <i data-lucide="qr-code" class="w-5 h-5 text-led-cyan"></i>
+                </div>
+                <div class="text-base font-bold text-slate-100">CSM-ID 改札口</div>
+                <div class="text-xs text-slate-400 mt-1">Membership Gate</div>
+            </button>
+
+            <button onclick="switchTab('info')" id="nav-info" class="track-nav-btn group relative bg-slate-900 hover:bg-slate-800 border-2 border-slate-800 rounded-xl p-4 text-left transition-all overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold font-chakra text-led-yellow bg-led-yellow/10 px-2 py-0.5 rounded border border-led-yellow/30">4番線</span>
+                    <i data-lucide="info" class="w-5 h-5 text-led-yellow"></i>
+                </div>
+                <div class="text-base font-bold text-slate-100">みどりの窓口</div>
+                <div class="text-xs text-slate-400 mt-1">Contact & Studio Info</div>
+            </button>
+        </nav>
+
+        <!-- 4. 各線のコンテンツエリア -->
+
+        <!-- 【1番線: Bilog線 (Web Media)】 -->
+        <section id="tab-bilog" class="tab-content space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-led-orange/10 border border-led-orange/30 text-led-orange rounded-lg">
+                        <i data-lucide="newspaper" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold flex items-center gap-2">
+                            1番線：Webメディア 「Bilog」
+                            <span class="text-xs font-normal text-led-orange bg-led-orange/10 px-2 py-0.5 rounded">特急便</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">クリエイティブスタジオ眞凛の発信記事・制作裏話・お知らせ</p>
+                    </div>
+                </div>
+
+                <!-- 記事検索シミュレーション -->
+                <div class="relative w-full md:w-64">
+                    <input type="text" id="bilog-search" oninput="searchArticles()" placeholder="記事を検索..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-led-orange">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-2.5"></i>
+                </div>
+            </div>
+
+            <!-- 記事一覧カード -->
+            <div id="articles-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- JS生成 -->
+            </div>
+        </section>
+
+        <!-- 【2番線: CSMストア線 (Official Shop)】 -->
+        <section id="tab-store" class="tab-content hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-led-green/10 border border-led-green/30 text-led-green rounded-lg">
+                        <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold flex items-center gap-2">
+                            2番線：CSM オフィシャルストア
+                            <span class="text-xs font-normal text-led-green bg-led-green/10 px-2 py-0.5 rounded">売店・きっぷ売場</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">オリジナルアクスタ・キーホルダー・公式グッズ取扱</p>
+                    </div>
+                </div>
+
+                <a href="https://stores.jp" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-led-green hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs transition-colors shadow-lg shadow-led-green/20">
+                    <span>STORES公式へ乗車 (外部)</span>
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 商品リスト (2列) -->
+                <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4" id="products-grid">
+                    <!-- JS生成 -->
+                </div>
+
+                <!-- 簡易ショッピングカート（乗車券・買い物かご） -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 flex flex-col justify-between h-full">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                            <h4 class="font-bold text-sm flex items-center gap-2">
+                                <i data-lucide="shopping-cart" class="w-4 h-4 text-led-green"></i>
+                                カート (発券準備)
+                            </h4>
+                            <span id="cart-count" class="text-xs bg-slate-800 px-2 py-0.5 rounded text-led-green">0点</span>
+                        </div>
+                        <div id="cart-items" class="space-y-3 text-xs max-h-60 overflow-y-auto pr-1">
+                            <p class="text-slate-500 text-center py-8">カートに商品がありません</p>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-800 pt-4 mt-6 space-y-3">
+                        <div class="flex justify-between text-sm font-bold">
+                            <span>小計 (税込)</span>
+                            <span id="cart-total" class="text-led-green font-chakra text-base">¥0</span>
+                        </div>
+                        <button onclick="checkoutSimulate()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="ticket" class="w-4 h-4 text-led-green"></i>
+                            購売体験チェックアウト
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 【3番線: CSM-ID 改札口 (Membership & Identity)】 -->
+        <section id="tab-id" class="tab-content hidden space-y-6">
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
+                <div class="p-2.5 bg-led-cyan/10 border border-led-cyan/30 text-led-cyan rounded-lg">
+                    <i data-lucide="qr-code" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        3番線：CSM-ID 自動改札口
+                        <span class="text-xs font-normal text-led-cyan bg-led-cyan/10 px-2 py-0.5 rounded">セキュリティゲート</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">ICカード「CSM-ID」をかざしてコンコース認証を行ってください</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                
+                <!-- 擬似ICカード -->
+                <div class="flex flex-col items-center justify-center space-y-4">
+                    <p class="text-xs text-slate-400">▼ 下のICカードをクリックして「改札タッチ」を体験</p>
+
+                    <div id="ic-card" onclick="touchGate()" class="cursor-pointer transition-all duration-300 transform hover:-translate-y-2 w-full max-w-sm h-52 rounded-2xl p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-shinkansen-blue border-2 border-led-cyan/50 relative overflow-hidden shadow-2xl group">
+                        
+                        <!-- カード背景パターン -->
+                        <div class="absolute -right-10 -bottom-10 opacity-10 text-white">
+                            <i data-lucide="train" class="w-56 h-56"></i>
+                        </div>
+
+                        <!-- カード上部 -->
+                        <div class="flex justify-between items-start relative z-10">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-black tracking-widest text-led-cyan font-chakra">CSM PASSPORT</span>
+                            </div>
+                            <div class="w-8 h-6 bg-yellow-500/80 rounded-md border border-yellow-300/50 flex items-center justify-center">
+                                <div class="w-4 h-3 border border-yellow-700/50 rounded-sm"></div>
+                            </div>
+                        </div>
+
+                        <!-- カード中央 -->
+                        <div class="my-6 relative z-10">
+                            <div class="text-2xl font-black text-white font-chakra tracking-wider flex items-center gap-2">
+                                <span id="card-user-name">GUEST PASS</span>
+                                <span id="card-badge" class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-sans font-normal">未入場</span>
+                            </div>
+                            <div class="text-[11px] font-mono text-slate-400 mt-1" id="card-id-number">ID: 8823-CSM-YAMAGUCHI</div>
+                        </div>
+
+                        <!-- カード下部 -->
+                        <div class="flex justify-between items-end relative z-10">
+                            <div class="text-[10px] text-slate-400">
+                                <div>ISSUED BY: クリエイティブスタジオ眞凛</div>
+                                <div>STATION: 新山口 [Shin-Yamaguchi]</div>
+                            </div>
+                            <div class="flex items-center gap-1 text-led-cyan font-chakra font-bold text-xs group-hover:animate-pulse">
+                                <span>TOUCH HERE</span>
+                                <i data-lucide="wifi" class="w-4 h-4 rotate-90"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 改札機ディスプレイ ＆ 認証情報 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <span class="text-xs font-bold text-slate-400">自動改札機 ディスプレイ</span>
+                        <span id="gate-status-badge" class="text-xs bg-red-950 text-red-400 border border-red-800 px-2.5 py-1 rounded-full font-bold">● 扉切（閉）</span>
+                    </div>
+
+                    <!-- ディスプレイ画面 -->
+                    <div id="gate-screen" class="bg-slate-950 border-2 border-slate-800 rounded-xl p-6 text-center space-y-3 font-dot transition-colors">
+                        <div id="gate-screen-icon" class="text-slate-600 flex justify-center">
+                            <i data-lucide="shield-alert" class="w-12 h-12"></i>
+                        </div>
+                        <div id="gate-screen-title" class="text-lg font-bold text-slate-300">ICカードをタッチしてください</div>
+                        <div id="gate-screen-desc" class="text-xs text-slate-500 font-sans">CSM-ID または ゴージャスアカウント連携が可能です</div>
+                    </div>
+
+                    <!-- 会員特典・連携サービス情報 -->
+                    <div class="space-y-3 pt-2">
+                        <h4 class="text-xs font-bold text-slate-300">CSM-ID 連携メリット（入場特典）:</h4>
+                        <ul class="text-xs text-slate-400 space-y-2 font-sans">
+                            <li class="flex items-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-led-cyan"></i>
+                                Bilog記事の限定先行閲覧権限の付与
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-led-cyan"></i>
+                                CSMストアでの限定ノベルティ・ポイント適用
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-led-cyan"></i>
+                                新山口駅ラウンジ風スペシャルコンテンツの開放
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 【4番線: 案内所・みどりの窓口 (Contact & Info)】 -->
+        <section id="tab-info" class="tab-content hidden space-y-6">
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
+                <div class="p-2.5 bg-led-yellow/10 border border-led-yellow/30 text-led-yellow rounded-lg">
+                    <i data-lucide="info" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        4番線：みどりの窓口 ＆ 総合案内所
+                        <span class="text-xs font-normal text-led-yellow bg-led-yellow/10 px-2 py-0.5 rounded">お問い合わせ</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">クリエイティブスタジオ眞凛への制作ご依頼・お問い合わせ・スタジオ概要</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- お問い合わせフォーム -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+                    <h4 class="font-bold text-sm flex items-center gap-2 border-b border-slate-800 pb-3">
+                        <i data-lucide="mail" class="w-4 h-4 text-led-yellow"></i>
+                        制作相談・お問い合わせ票
+                    </h4>
+
+                    <form onsubmit="handleContactSubmit(event)" class="space-y-4 text-xs">
+                        <div>
+                            <label class="block text-slate-400 mb-1">お名前 / 貴社名</label>
+                            <input type="text" required placeholder="山口 太郎" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-led-yellow">
+                        </div>
+
+                        <div>
+                            <label class="block text-slate-400 mb-1">メールアドレス</label>
+                            <input type="email" required placeholder="info@example.com" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-led-yellow">
+                        </div>
+
+                        <div>
+                            <label class="block text-slate-400 mb-1">ご相談の路線 (要件)</label>
+                            <select class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-led-yellow">
+                                <option>Webメディア・執筆関連 (Bilog)</option>
+                                <option>グッズデザイン・イラスト制作 (Store)</option>
+                                <option>システム構築・ポータル開発 (CSM-Hub)</option>
+                                <option>その他全般のお問い合わせ</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-slate-400 mb-1">お問い合わせ内容</label>
+                            <textarea rows="4" required placeholder="具体的なご相談内容をご記入ください..." class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-led-yellow"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-led-yellow hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            窓口へ提出する
+                        </button>
+                    </form>
+                </div>
+
+                <!-- スタジオ概要 ＆ 拠点情報 -->
+                <div class="space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+                        <h4 class="font-bold text-sm flex items-center gap-2 border-b border-slate-800 pb-3">
+                            <i data-lucide="building" class="w-4 h-4 text-led-yellow"></i>
+                            スタジオ概要 (ターミナル情報)
+                        </h4>
+
+                        <div class="space-y-3 text-xs text-slate-300">
+                            <div class="flex justify-between border-b border-slate-800/50 pb-2">
+                                <span class="text-slate-500">屋号 / スタジオ名</span>
+                                <span class="font-bold">クリエイティブスタジオ眞凛</span>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-800/50 pb-2">
+                                <span class="text-slate-500">コンセプト拠点</span>
+                                <span class="font-bold">新山口 (Shin-Yamaguchi) CSM-Hub</span>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-800/50 pb-2">
+                                <span class="text-slate-500">事業内容</span>
+                                <span>メディア運営 / デザイン制作 / IDプラットフォーム</span>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-800/50 pb-2">
+                                <span class="text-slate-500">主要ドメイン</span>
+                                <span class="font-mono text-led-cyan">csmarin.com</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SNS外部案内所カード -->
+                    <div class="bg-gradient-to-r from-slate-900 to-shinkansen-blue/30 border border-slate-800 rounded-xl p-6 flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-bold">公式 X (旧Twitter) 案内所</div>
+                            <div class="text-xs text-slate-400 mt-1">最新の開発状況やリリース情報をリアルタイムで配信中</div>
+                        </div>
+                        <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-700 text-white font-bold p-3 rounded-full transition-colors border border-slate-700">
+                            <i data-lucide="twitter" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター (駅底層デザイン) -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-6 px-4 mt-12 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto space-y-2">
+            <p class="font-chakra">CSM-Hub Terminal Platform &copy; Creative Studio Marin. All Rights Reserved.</p>
+            <p class="text-[10px]">新山口駅モチーフ ポータルシステム / 人とサービスをつなげるハブステーション</p>
+        </div>
+    </footer>
+
+    <!-- カスタムメッセージモーダル (alertの代わり) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-led-cyan rounded-xl p-6 max-w-sm w-full space-y-4 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div class="flex items-center gap-3">
+                <div id="modal-icon-container" class="p-2 bg-led-cyan/10 text-led-cyan rounded-lg">
+                    <i data-lucide="bell" class="w-6 h-6"></i>
+                </div>
+                <h3 id="modal-title" class="font-bold text-base text-slate-100">お知らせ</h3>
+            </div>
+            <p id="modal-message" class="text-xs text-slate-300 leading-relaxed"></p>
+            <button onclick="closeModal()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold py-2 rounded-lg text-xs transition-colors">
+                了解 (閉じる)
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // --- 1. データ定義 (発車標, 記事, グッズ) ---
+        
+        const scheduleData = [
+            { track: "1番線", type: "特急", time: "12:05", dest: "Bilog線", title: "新作イラスト＆デザイン制作の裏側を公開", status: "定刻", color: "text-led-orange" },
+            { track: "2番線", type: "快速", time: "12:12", dest: "CSMストア", title: "アクリルスタンド新作バッチ 入荷完了", status: "営業中", color: "text-led-green" },
+            { track: "3番線", type: "各停", time: "12:20", dest: "CSM-ID", title: "自動改札タッチ機能＆マイページ連携アップデート", status: "受付中", color: "text-led-cyan" },
+            { track: "4番線", type: "特急", time: "12:35", dest: "みどりの窓口", title: "秋の新規Web・グラフィック制作の各種ご相談受付", status: "案内中", color: "text-led-yellow" }
+        ];
+
+        const articlesData = [
+            { id: 1, title: "クリエイティブスタジオ眞凛 新ポータル「CSM-Hub」公開のお知らせ", date: "2026.10.20", category: "NEWS", tag: "ポータル", snippet: "新山口駅をモチーフにしたハブ機能付きポータルが誕生。各種サービスへの乗り換えがスムーズに。" },
+            { id: 2, title: "【制作裏話】駅コンコース風UIデザインにおけるWebアクセシビリティとLEDの演出", date: "2026.10.15", category: "DESIGN", tag: "UI/UX", snippet: "暗闇に光るLEDドット文字とモダンダークモードを両立させるためのCSSテクニックを解説。" },
+            { id: 3, title: "Bilog特別連載：山口から発信するデジタルクリエイティブの未来", date: "2026.10.05", category: "COLUMN", tag: "コラム", snippet: "地域性とテクノロジーが交差する新山口のハブ拠点から描くスタジオのビジョン。" }
+        ];
+
+        const productsData = [
+            { id: 101, name: "CSM-Hub 新山口駅アクリルキーホルダー", price: 1200, tag: "人気商品", icon: "key-round" },
+            { id: 102, name: "眞凛オフィシャル ロゴアクリルスタンド", price: 1800, tag: "定番", icon: "sparkles" },
+            { id: 103, name: "CSM-ID 限定パスケース＆ストラップ", price: 2500, tag: "数量限定", icon: "credit-card" },
+            { id: 104, name: "特急Bilog ステッカーセット (3種)", price: 800, tag: "新作", icon: "sticker" }
+        ];
+
+        let cart = [];
+        let isGateOpen = false;
+        let audioCtx = null;
+
+        // --- 2. Web Audio API 音響制御 (レトロ発車ベル＆改札ピピッ音) ---
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // 改札タッチ音（ピピッ）
+        function playGateBeep(success = true) {
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (success) {
+                // ピピッ (2音高周波)
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2093, now); // C7
+                osc.frequency.setValueAtTime(2637, now + 0.08); // E7
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else {
+                // ブーブー (低音エラー)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        // 発車ベル/ボタンクリック音
+        function playChime() {
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1318.5, now); // E6
+            osc.frequency.setValueAtTime(1567.98, now + 0.1); // G6
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+            osc.start(now);
+            osc.stop(now + 0.4);
+        }
+
+        function dismissAudioToast() {
+            document.getElementById('audio-toast').classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        // --- 3. UI レンダリング＆リアルタイム処理 ---
+
+        // リアルタイム時計更新
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('realtime-clock').textContent = `${hours}:${minutes}:${seconds}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 発車標テーブル描画
+        function renderBoard(filter = 'ALL') {
+            const tbody = document.getElementById('board-rows');
+            tbody.innerHTML = '';
+
+            const filtered = filter === 'ALL' 
+                ? scheduleData 
+                : scheduleData.filter(item => item.type === filter);
+
+            filtered.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-2 font-bold text-slate-300">${item.track}</td>
+                    <td class="py-2.5 px-2 ${item.color} font-bold">${item.type}</td>
+                    <td class="py-2.5 px-2 text-led-orange text-glow-orange">${item.time}</td>
+                    <td class="py-2.5 px-3 text-slate-100 font-bold">${item.dest}</td>
+                    <td class="py-2.5 px-3 text-slate-400 truncate max-w-[200px]">${item.title}</td>
+                    <td class="py-2.5 px-2 text-right">
+                        <span class="bg-slate-800 text-led-green border border-slate-700 px-2 py-0.5 rounded text-[11px] font-sans">${item.status}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 電光掲示板フィルター切り替え
+        function filterBoard(type) {
+            playChime();
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active', 'border-led-orange'));
+            renderBoard(type);
+        }
+
+        // タブ切り替え（のりかえ）
+        function switchTab(tabId) {
+            playChime();
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.track-nav-btn').forEach(btn => {
+                btn.classList.remove('border-led-orange', 'border-led-green', 'border-led-cyan', 'border-led-yellow');
+                btn.classList.add('border-slate-800');
+            });
+
+            const activeTab = document.getElementById(`tab-${tabId}`);
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeTab) activeTab.classList.remove('hidden');
+
+            if (activeNav) {
+                activeNav.classList.remove('border-slate-800');
+                const borderColorMap = {
+                    bilog: 'border-led-orange',
+                    store: 'border-led-green',
+                    id: 'border-led-cyan',
+                    info: 'border-led-yellow'
+                };
+                activeNav.classList.add(borderColorMap[tabId]);
+            }
+        }
+
+        // --- 4. 各機能セクションのレンダリング ---
+
+        // Bilog 記事表示
+        function renderArticles(items = articlesData) {
+            const grid = document.getElementById('articles-grid');
+            grid.innerHTML = '';
+
+            items.forEach(article => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 hover:border-led-orange/50 rounded-xl p-5 transition-all flex flex-col justify-between group";
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="bg-led-orange/10 text-led-orange border border-led-orange/30 px-2 py-0.5 rounded font-bold">${article.category}</span>
+                            <span class="text-slate-500 font-mono">${article.date}</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-100 group-hover:text-led-orange transition-colors">${article.title}</h4>
+                        <p class="text-xs text-slate-400 leading-relaxed">${article.snippet}</p>
+                    </div>
+                    <div class="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
+                        <span># ${article.tag}</span>
+                        <span class="text-led-orange font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">読む <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function searchArticles() {
+            const query = document.getElementById('bilog-search').value.toLowerCase();
+            const filtered = articlesData.filter(a => a.title.toLowerCase().includes(query) || a.snippet.toLowerCase().includes(query));
+            renderArticles(filtered);
+        }
+
+        // CSMストア グッズ表示
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '';
+
+            productsData.forEach(prod => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3";
+                card.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-start">
+                            <span class="text-[10px] bg-slate-800 text-led-green px-2 py-0.5 rounded border border-slate-700">${prod.tag}</span>
+                            <i data-lucide="${prod.icon}" class="w-5 h-5 text-slate-500"></i>
+                        </div>
+                        <h4 class="font-bold text-xs text-slate-200">${prod.name}</h4>
+                        <div class="text-lg font-bold text-led-green font-chakra">¥${prod.price.toLocaleString()}</div>
+                    </div>
+                    <button onclick="addToCart(${prod.id})" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 text-led-green"></i>
+                        カートに追加
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // カート機能
+        function addToCart(productId) {
+            playChime();
+            const prod = productsData.find(p => p.id === productId);
+            if (prod) {
+                cart.push(prod);
+                updateCartUI();
+            }
+        }
+
+        function updateCartUI() {
+            const itemsContainer = document.getElementById('cart-items');
+            const countEl = document.getElementById('cart-count');
+            const totalEl = document.getElementById('cart-total');
+
+            countEl.textContent = `${cart.length}点`;
+
+            if (cart.length === 0) {
+                itemsContainer.innerHTML = `<p class="text-slate-500 text-center py-8">カートに商品がありません</p>`;
+                totalEl.textContent = `¥0`;
+                return;
+            }
+
+            itemsContainer.innerHTML = '';
+            let total = 0;
+
+            cart.forEach((item, idx) => {
+                total += item.price;
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between bg-slate-950 p-2 rounded border border-slate-800";
+                row.innerHTML = `
+                    <span class="truncate max-w-[140px]">${item.name}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-chakra text-led-green">¥${item.price.toLocaleString()}</span>
+                        <button onclick="removeFromCart(${idx})" class="text-slate-500 hover:text-red-400">✕</button>
+                    </div>
+                `;
+                itemsContainer.appendChild(row);
+            });
+
+            totalEl.textContent = `¥${total.toLocaleString()}`;
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function checkoutSimulate() {
+            if (cart.length === 0) {
+                showModal("カートが空です", "商品を選択してカートに追加してください。");
+                return;
+            }
+            playChime();
+            showModal("きっぷ・商品購入手続き（受取完了）", `ご購入ありがとうございます！合計 ¥${cart.reduce((a,b)=>a+b.price,0).toLocaleString()} の商品が発券受取可能状態となりました。STORES公式へ遷移します。`);
+            cart = [];
+            updateCartUI();
+        }
+
+        // --- 5. CSM-ID 改札口タッチロジック ---
+
+        function touchGate() {
+            isGateOpen = !isGateOpen;
+            const cardEl = document.getElementById('ic-card');
+            const screen = document.getElementById('gate-screen');
+            const screenTitle = document.getElementById('gate-screen-title');
+            const screenDesc = document.getElementById('gate-screen-desc');
+            const screenIcon = document.getElementById('gate-screen-icon');
+            const badge = document.getElementById('gate-status-badge');
+            const headerDot = document.getElementById('ic-indicator-dot');
+            const headerText = document.getElementById('ic-status-text');
+            const cardUser = document.getElementById('card-user-name');
+            const cardBadge = document.getElementById('card-badge');
+
+            if (isGateOpen) {
+                // 通過（タッチ成功）
+                playGateBeep(true);
+                cardEl.classList.add('ic-card-glow');
+                
+                screen.className = "bg-slate-950 border-2 border-led-cyan rounded-xl p-6 text-center space-y-3 font-dot transition-colors";
+                screenIcon.className = "text-led-cyan flex justify-center animate-bounce";
+                screenIcon.innerHTML = `<i data-lucide="check-circle" class="w-12 h-12"></i>`;
+                screenTitle.className = "text-lg font-bold text-led-cyan text-glow-cyan";
+                screenTitle.textContent = "改札通過：Welcome!";
+                screenDesc.textContent = "CSM-ID 認証完了 (残額・ステータス: 良好)";
+
+                badge.className = "text-xs bg-emerald-950 text-led-green border border-emerald-800 px-2.5 py-1 rounded-full font-bold";
+                badge.textContent = "● 扉開（入場済）";
+
+                headerDot.className = "w-2 h-2 rounded-full bg-led-green animate-pulse";
+                headerText.textContent = "CSM-ID: 通過済";
+                headerText.className = "text-led-green font-bold";
+
+                cardUser.textContent = "MARIN MEMBER";
+                cardBadge.textContent = "入場済";
+                cardBadge.className = "text-[10px] bg-led-cyan text-slate-950 px-2 py-0.5 rounded font-sans font-bold";
+
+            } else {
+                // 出場・再ロック
+                playGateBeep(false);
+                cardEl.classList.remove('ic-card-glow');
+
+                screen.className = "bg-slate-950 border-2 border-slate-800 rounded-xl p-6 text-center space-y-3 font-dot transition-colors";
+                screenIcon.className = "text-slate-600 flex justify-center";
+                screenIcon.innerHTML = `<i data-lucide="shield-alert" class="w-12 h-12"></i>`;
+                screenTitle.className = "text-lg font-bold text-slate-300";
+                screenTitle.textContent = "ICカードをタッチしてください";
+                screenDesc.textContent = "CSM-ID または ゴージャスアカウント連携が可能です";
+
+                badge.className = "text-xs bg-red-950 text-red-400 border border-red-800 px-2.5 py-1 rounded-full font-bold";
+                badge.textContent = "● 扉切（閉）";
+
+                headerDot.className = "w-2 h-2 rounded-full bg-red-500";
+                headerText.textContent = "CSM-ID: 未改札";
+                headerText.className = "text-slate-400 font-bold";
+
+                cardUser.textContent = "GUEST PASS";
+                cardBadge.textContent = "未入場";
+                cardBadge.className = "text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-sans font-normal";
+            }
+            lucide.createIcons();
+        }
+
+        // --- 6. お問い合わせフォーム処理 ---
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            playChime();
+            showModal("お問い合わせ受付完了", "みどりの窓口（お問い合わせ）へ提出いたしました。内容を確認次第、折り返しご連絡差し上げます。");
+            e.target.reset();
+        }
+
+        // モーダル表示
+        function showModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // 初期化実行
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBoard();
+            renderArticles();
+            renderProducts();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

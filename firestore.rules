@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && (
+          request.auth.token.email == 'tailangwuyan31@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNumericId(id, maxLen) {
+      return id is string && id.size() >= 1 && id.size() <= maxLen && id.matches('^[0-9]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHttps(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https://[^\\s]+$');
+    }
+
+    function isValidHttpsOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && val.matches('^(|https://[^\\s]+)$');
+    }
+
+    function isValidPhotoUrl(val) {
+      return val is string
+        && val.size() <= 48000
+        && val.matches('^(|https://[^\\s]+|data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+)$');
+    }
+
+    // --- Validation Blueprints (verbatim from firebase-blueprint.json) ---
+    function isValidCsmProfile(data, userId) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.csmIdCode is string
+        && data.csmIdCode.size() == 13
+        && data.csmIdCode.matches('^CSM-[0-9]{4}-[A-Z0-9]{4}$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.handle is string
+        && data.handle.size() >= 3
+        && data.handle.size() <= 24
+        && data.handle.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.bio is string
+        && data.bio.size() <= 280
+        && data.roleTitle is string
+        && data.roleTitle.size() <= 40
+        && data.homeStation is string
+        && data.homeStation.size() <= 30
+        && data.avatarColor is string
+        && data.avatarColor in ['cyan', 'orange', 'green', 'yellow', 'blue']
+        && data.cardTheme is string
+        && data.cardTheme in ['shinkansen', 'midnight', 'amber', 'emerald']
+        && data.favoriteLine is string
+        && data.favoriteLine in ['bilog', 'store', 'id', 'info']
+        && isValidPhotoUrl(data.photoURL)
+        && isValidHttpsOrEmpty(data.links, 200)
+        && data.isGateCheckedIn is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasExactCsmProfileKeys(data) {
+      let keys = [
+        'uid',
+        'csmIdCode',
+        'displayName',
+        'handle',
+        'bio',
+        'roleTitle',
+        'homeStation',
+        'avatarColor',
+        'cardTheme',
+        'favoriteLine',
+        'photoURL',
+        'links',
+        'isGateCheckedIn',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidCsmProfilePrivate(data, userId) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 254
+        && data.emailVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasExactCsmProfilePrivateKeys(data) {
+      let keys = ['uid', 'email', 'emailVerified', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidBilogSchedule(data) {
+      return data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.publishDate is string
+        && data.publishDate.size() == 10
+        && data.publishDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.publishTime is string
+        && data.publishTime.size() == 5
+        && data.publishTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && data.note is string
+        && data.note.size() <= 160
+        && data.enabled is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function hasExactBilogScheduleKeys(data) {
+      let keys = [
+        'title',
+        'publishDate',
+        'publishTime',
+        'note',
+        'enabled',
+        'updatedBy',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidBilogBookmark(data, userId, articleId) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidNumericId(data.articleId, 32)
+        && data.articleId == articleId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidHttps(data.link, 400)
+        && data.excerpt is string
+        && data.excerpt.size() <= 320
+        && data.date is string
+        && data.date.size() <= 20
+        && data.category is string
+        && data.category.size() <= 60
+        && isValidHttpsOrEmpty(data.thumbnailUrl, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function hasExactBilogBookmarkKeys(data) {
+      let keys = [
+        'uid',
+        'articleId',
+        'title',
+        'link',
+        'excerpt',
+        'date',
+        'category',
+        'thumbnailUrl',
+        'createdAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    // --- Collection 0: Admins (managed server-side / console only) ---
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    // --- Collection 1: Public (Non-PII) CSM-ID Member Profiles ---
+    match /csmProfiles/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && hasExactCsmProfileKeys(incoming())
+        && isValidCsmProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/csmProfilesPrivate/$(userId));
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidCsmProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().csmIdCode == existing().csmIdCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update editable profile fields
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'handle',
+            'bio',
+            'roleTitle',
+            'homeStation',
+            'avatarColor',
+            'cardTheme',
+            'favoriteLine',
+            'photoURL',
+            'links',
+            'updatedAt'
+          ])
+          // Action: Toggle automatic gate check-in state
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'isGateCheckedIn',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isOwner(userId)
+        && !existsAfter(/databases/$(database)/documents/csmProfilesPrivate/$(userId));
+    }
+
+    // --- Collection 2: Private (Owner-Only PII) Account Info ---
+    match /csmProfilesPrivate/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && hasExactCsmProfilePrivateKeys(incoming())
+        && isValidCsmProfilePrivate(incoming(), userId)
+        && incoming().email == (request.auth.token.email != null ? request.auth.token.email : '')
+        && incoming().emailVerified == (request.auth.token.email_verified == true)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/csmProfiles/$(userId));
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidCsmProfilePrivate(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == (request.auth.token.email != null ? request.auth.token.email : '')
+        && incoming().emailVerified == (request.auth.token.email_verified == true)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'emailVerified',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isOwner(userId)
+        && !existsAfter(/databases/$(database)/documents/csmProfiles/$(userId));
+    }
+
+    // --- Collection 3: Public Upcoming Bilog Article Announcement (Admin-Write Only) ---
+    match /bilogSchedule/{docId} {
+      allow get: if isValidId(docId) && docId == 'next';
+      allow list: if false;
+
+      allow create: if isValidId(docId)
+        && docId == 'next'
+        && isAdmin()
+        && hasExactBilogScheduleKeys(incoming())
+        && isValidBilogSchedule(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(docId)
+        && docId == 'next'
+        && isAdmin()
+        && isValidBilogSchedule(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'publishDate',
+          'publishTime',
+          'note',
+          'enabled',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(docId)
+        && docId == 'next'
+        && isAdmin();
+    }
+
+    // --- Collection 4: Owner-Only Bilog Bookmarks (これすき) ---
+    match /csmBookmarks/{userId}/articles/{articleId} {
+      allow get: if isOwner(userId) && isValidNumericId(articleId, 32);
+      allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidNumericId(articleId, 32)
+        && hasExactBilogBookmarkKeys(incoming())
+        && isValidBilogBookmark(incoming(), userId, articleId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidNumericId(articleId, 32);
+    }
+  }
+}

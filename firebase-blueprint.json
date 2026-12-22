@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "CsmProfile": {
+      "title": "CSM-ID Public Profile",
+      "description": "Public-facing member card profile data for a CSM-ID user. Contains no PII such as email addresses.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this CSM-ID profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "csmIdCode": {
+          "type": "string",
+          "description": "Immutable CSM-ID pass code formatted as CSM-XXXX-XXXX.",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^CSM-[0-9]{4}-[A-Z0-9]{4}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown on the CSM-ID passport card.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "handle": {
+          "type": "string",
+          "description": "User handle identifier without leading @.",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short self-introduction displayed on the profile card.",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "roleTitle": {
+          "type": "string",
+          "description": "Creative role or affiliation shown on the pass.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "homeStation": {
+          "type": "string",
+          "description": "Preferred home station name.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Fallback monogram avatar accent color.",
+          "enum": ["cyan", "orange", "green", "yellow", "blue"]
+        },
+        "cardTheme": {
+          "type": "string",
+          "description": "Visual theme of the CSM-ID digital IC card.",
+          "enum": ["shinkansen", "midnight", "amber", "emerald"]
+        },
+        "favoriteLine": {
+          "type": "string",
+          "description": "Primary platform line selected by the member.",
+          "enum": ["bilog", "store", "id", "info"]
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar photo URL or compressed base64 raster image data URI (webp/jpeg/png).",
+          "minLength": 0,
+          "maxLength": 48000,
+          "pattern": "^(|https://[^\\s]+|data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+)$"
+        },
+        "links": {
+          "type": "string",
+          "description": "Optional HTTPS website or social profile URL.",
+          "minLength": 0,
+          "maxLength": 200,
+          "pattern": "^(|https://[^\\s]+)$"
+        },
+        "isGateCheckedIn": {
+          "type": "boolean",
+          "description": "Whether the member is currently checked in through the CSM-ID gate."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSM-ID profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSM-ID profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "csmIdCode",
+        "displayName",
+        "handle",
+        "bio",
+        "roleTitle",
+        "homeStation",
+        "avatarColor",
+        "cardTheme",
+        "favoriteLine",
+        "photoURL",
+        "links",
+        "isGateCheckedIn",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CsmProfilePrivate": {
+      "title": "CSM-ID Private Account Info",
+      "description": "Owner-only PII document storing the Google account email and verification status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this private record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Google account email address (private PII).",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether the email address was verified by the auth provider."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the private record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the private record was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "emailVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BilogSchedule": {
+      "title": "Bilog Upcoming Article Broadcast",
+      "description": "Public non-PII announcement for the next scheduled Bilog article prior to its 18:00 JST release.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Upcoming Bilog article title announced before 18:00.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "publishDate": {
+          "type": "string",
+          "description": "Scheduled release date in YYYY-MM-DD (JST).",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "publishTime": {
+          "type": "string",
+          "description": "Scheduled release time in HH:MM (JST), default 18:00.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short teaser note shown under the title.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the pre-release approach announcement is enabled."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the studio admin who last updated this schedule.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "title",
+        "publishDate",
+        "publishTime",
+        "note",
+        "enabled",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "BilogBookmark": {
+      "title": "Bilog Bookmarked Article (Kore-Suki)",
+      "description": "Private per-user bookmark record for a Bilog article saved via the これすき button.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this bookmark.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "articleId": {
+          "type": "string",
+          "description": "WordPress numeric post ID of the Bilog article.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[0-9]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Article title snapshot.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "link": {
+          "type": "string",
+          "description": "Canonical HTTPS URL to the Bilog article.",
+          "minLength": 8,
+          "maxLength": 400,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Short plain-text excerpt snapshot.",
+          "minLength": 0,
+          "maxLength": 320
+        },
+        "date": {
+          "type": "string",
+          "description": "Display publication date string (YYYY.MM.DD).",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "category": {
+          "type": "string",
+          "description": "Article category label snapshot.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Optional HTTPS thumbnail image URL.",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https://[^\\s]+)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the article was bookmarked."
+        }
+      },
+      "required": [
+        "uid",
+        "articleId",
+        "title",
+        "link",
+        "excerpt",
+        "date",
+        "category",
+        "thumbnailUrl",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/csmProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/CsmProfile" },
+      "description": "Non-PII CSM-ID member profile card keyed by Firebase Auth UID."
+    },
+    "/csmProfilesPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/CsmProfilePrivate" },
+      "description": "Owner-only private PII record containing the linked Google account email."
+    },
+    "/bilogSchedule/{docId}": {
+      "schema": { "$ref": "#/entities/BilogSchedule" },
+      "description": "Public upcoming Bilog article announcement stored at the fixed document ID 'next'."
+    },
+    "/csmBookmarks/{userId}/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/BilogBookmark" },
+      "description": "Private per-user saved Bilog articles (これすき) keyed by numeric WordPress post ID."
+    }
+  }
+}

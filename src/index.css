@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --color-csm-cyan: #00b8d9;
+  --color-csm-cyan-soft: #e6f8fc;
+  --color-csm-red: #f03c3c;
+  --color-led-orange: #FF8800;
+  --color-led-green: #00FF66;
+  --color-led-red: #FF3333;
+  --color-led-yellow: #FFCC00;
+  --color-led-cyan: #00E5FF;
+  --color-shinkansen-blue: #003399;
+  --color-shinkansen-silver: #E2E8F0;
+  --color-shinkansen-dark: #0B0F19;
+
+  --font-dot: "DotGothic16", monospace;
+  --font-chakra: "Chakra Petch", sans-serif;
+  --font-sans: "LINE Seed JP", "Noto Sans JP", sans-serif;
+}
+
+@layer utilities {
+  /* 謎の図形（対角カーブ・リーフ型）を基調にした角丸システム */
+  .csm-leaf {
+    border-radius: 26px 4px 26px 4px;
+  }
+
+  .csm-leaf-sm {
+    border-radius: 14px 3px 14px 3px;
+  }
+
+  .csm-leaf-lg {
+    border-radius: 38px 6px 38px 6px;
+  }
+
+  .led-board {
+    background-color: #0b0d12;
+    background-image:
+      radial-gradient(#1e293b 14%, transparent 15%),
+      radial-gradient(#1e293b 14%, transparent 15%);
+    background-size: 8px 8px;
+    background-position: 0 0, 4px 4px;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9), 0 12px 28px -12px rgba(0, 184, 217, 0.25);
+  }
+
+  .text-glow-orange {
+    text-shadow: 0 0 8px rgba(255, 136, 0, 0.7), 0 0 16px rgba(255, 136, 0, 0.35);
+  }
+
+  .text-glow-green {
+    text-shadow: 0 0 8px rgba(0, 255, 102, 0.7), 0 0 16px rgba(0, 255, 102, 0.35);
+  }
+
+  .text-glow-cyan {
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.7), 0 0 16px rgba(0, 229, 255, 0.35);
+  }
+
+  .ic-card-glow {
+    box-shadow: 0 14px 30px -10px rgba(0, 184, 217, 0.55), 0 0 0 1px rgba(0, 229, 255, 0.45);
+  }
+
+  .animate-marquee {
+    display: inline-block;
+    white-space: nowrap;
+    animation: csm-marquee 24s linear infinite;
+  }
+}
+
+@keyframes csm-marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+    transform: translateX(0);
+    white-space: normal;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #00b8d9;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CSM-Hub | クリエイティブスタジオ眞凛 総合ポータル",
+  "description": "クリエイティブスタジオ眞凛の総合ポータル「CSM-Hub」。Googleアカウント（CSM-ID）でログインし、デジタルパスポートとマイプロフィールを作成・管理できます。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
