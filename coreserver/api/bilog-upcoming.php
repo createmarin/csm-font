@@ -28,7 +28,9 @@ function mb_slice(string $str, int $max): string {
 }
 
 function http_get_json(string $url): ?array {
+    $userAgent = 'Mozilla/5.0 (compatible; CSM-Hub/1.0; +https://hub.csmarin.com/)';
     $headers = [
+        'User-Agent: ' . $userAgent,
         'X-Timetreea: web/2.1.0/ja',
         'Accept: application/json',
     ];
@@ -39,7 +41,9 @@ function http_get_json(string $url): ?array {
         if ($ch !== false) {
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_USERAGENT => $userAgent,
                 CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_ENCODING => '',
                 CURLOPT_TIMEOUT => 8,
                 CURLOPT_CONNECTTIMEOUT => 5,
                 CURLOPT_FOLLOWLOCATION => false,
