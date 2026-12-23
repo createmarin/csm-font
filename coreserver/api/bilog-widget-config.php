@@ -5,6 +5,8 @@ $allowedOrigins = [
     'https://bilog.csmarin.com',
     'https://hub.csmarin.com',
     'https://csm-hub.ai.studio',
+    'https://ais-dev-nnepheeweok5qygh3iety3-816525149063.asia-southeast1.run.app',
+    'https://ais-pre-nnepheeweok5qygh3iety3-816525149063.asia-southeast1.run.app',
     'http://localhost:3000',
 ];
 
