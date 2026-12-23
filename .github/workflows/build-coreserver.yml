@@ -1,4 +1,4 @@
-name: Build CSM-Hub for CoreServer
+name: Build & Deploy CSM-Hub to CoreServer
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -47,3 +47,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+
+      - name: Deploy to CoreServer via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./release/
+          server-dir: /domains/hub.csmarin.com/public_html/
+          dangerous-clean-slate: false
