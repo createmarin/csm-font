@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Gohho Bold V2";
+  src: url("/Gohho-Bold-V2.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --color-csm-cyan: #00b8d9;
   --color-csm-cyan-soft: #e6f8fc;
@@ -13,6 +21,7 @@
   --color-shinkansen-silver: #E2E8F0;
   --color-shinkansen-dark: #0B0F19;
 
+  --font-clock: "Gohho Bold V2", "DotGothic16", monospace;
   --font-dot: "DotGothic16", monospace;
   --font-chakra: "Chakra Petch", sans-serif;
   --font-sans: "LINE Seed JP", "Noto Sans JP", sans-serif;

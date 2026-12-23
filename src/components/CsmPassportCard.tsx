@@ -82,8 +82,16 @@ export function CsmPassportCard({
 
       <div className="flex items-start justify-between relative z-10 gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className={`text-xs font-bold tracking-widest font-chakra ${theme.accent}`}>
-            CSM-ID PASSPORT
+          <span className="inline-flex items-center bg-white px-2 h-6 csm-leaf-sm shrink-0 overflow-hidden">
+            <img
+              src="/assets/aistudio/CSM-ID_______3c9593d1.png"
+              alt="CSM-ID"
+              referrerPolicy="no-referrer"
+              className="h-6 w-auto object-contain block"
+            />
+          </span>
+          <span className={`text-[11px] font-bold tracking-widest font-chakra ${theme.accent}`}>
+            PASSPORT
           </span>
         </div>
         <div className="w-9 h-6 bg-amber-400/85 rounded-sm border border-amber-200/60 flex items-center justify-center shrink-0">

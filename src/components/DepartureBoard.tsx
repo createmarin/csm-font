@@ -76,11 +76,19 @@ export function DepartureBoard({
     >
       <div className="flex flex-wrap items-center justify-between border-b border-slate-800/90 pb-3.5 mb-4 gap-3">
         <div className="flex items-center gap-3 flex-wrap">
-          <h2 className="text-led-orange text-glow-orange text-base md:text-lg font-bold tracking-wider">
-            CSM-Hub 路線案内
+          <h2 className="flex items-center gap-2.5 text-led-orange text-glow-orange text-base md:text-lg font-bold tracking-wider">
+            <span className="inline-flex items-center bg-white px-2.5 py-0 h-7 md:h-8 csm-leaf-sm shrink-0 overflow-hidden">
+              <img
+                src="/assets/aistudio/CSM-Hub____bc7a083d.png"
+                alt="CSM-Hub"
+                referrerPolicy="no-referrer"
+                className="h-7 md:h-8 w-auto object-contain block"
+              />
+            </span>
+            <span>路線案内</span>
           </h2>
           <span className="text-slate-500 text-xs font-chakra hidden sm:inline">
-            · CSM-HUB TERMINAL
+            · TERMINAL
           </span>
         </div>
 
@@ -110,7 +118,7 @@ export function DepartureBoard({
 
           <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-lg tabular-nums">
             <Clock className="w-3.5 h-3.5 text-led-orange shrink-0" />
-            <span className="text-sm text-led-orange text-glow-orange tracking-wider">
+            <span className="font-clock text-sm text-led-orange text-glow-orange tracking-wider">
               {clockText}
             </span>
           </div>
@@ -164,9 +172,15 @@ export function DepartureBoard({
                   {item.dest}
                 </td>
                 <td className="py-3 px-3 text-slate-300 font-sans text-xs md:text-sm truncate">
-                  {item.tab === 'bilog' && schedule && schedule.enabled
-                    ? `次回 ${schedule.publishTime}：「${schedule.title}」`
-                    : item.title}
+                  {item.tab === 'bilog' && schedule && schedule.enabled ? (
+                    <>
+                      次回{' '}
+                      <span className="font-clock tabular-nums">{schedule.publishTime}</span>
+                      {`：「${schedule.title}」`}
+                    </>
+                  ) : (
+                    item.title
+                  )}
                 </td>
               </tr>
             ))}
@@ -191,12 +205,18 @@ export function DepartureBoard({
               </div>
             ) : schedule && schedule.enabled ? (
               <div className="text-xs text-slate-200 font-sans truncate">
-                {schedule.publishDate} {schedule.publishTime} 更新予定：「{schedule.title}」
-                {countdown ? `（${countdown}）` : ''}
+                {schedule.publishDate}{' '}
+                <span className="font-clock tabular-nums">{schedule.publishTime}</span>
+                {` 更新予定：「${schedule.title}」`}
+                {countdown && (
+                  <>
+                    （<span className="font-clock tabular-nums">{countdown}</span>）
+                  </>
+                )}
               </div>
             ) : (
               <div className="text-xs text-slate-400 font-sans truncate">
-                Bilog更新5分前（17:55頃）に接近放送が流れます
+                Bilog更新5分前（<span className="font-clock tabular-nums">17:55</span>頃）に接近放送が流れます
               </div>
             )}
           </div>

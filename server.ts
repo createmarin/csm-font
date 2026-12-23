@@ -222,6 +222,45 @@ async function startServer() {
     }
   });
 
+  const ALLOWED_WIDGET_ORIGINS = new Set([
+    'https://bilog.csmarin.com',
+    'https://hub.csmarin.com',
+    'https://csm-hub.ai.studio',
+    'http://localhost:3000',
+  ]);
+
+  // Allow ES module loading of the Bilog widget from bilog.csmarin.com.
+  app.use('/bilog-widget.js', (_req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    next();
+  });
+
+  app.get('/api/bilog-widget-config', (req, res) => {
+    const origin = req.headers.origin;
+    if (typeof origin === 'string' && ALLOWED_WIDGET_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    try {
+      const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
+      const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as Record<string, unknown>;
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json({
+        projectId: raw.projectId ?? '',
+        appId: raw.appId ?? '',
+        apiKey: raw.apiKey ?? '',
+        authDomain: raw.authDomain ?? '',
+        firestoreDatabaseId: raw.firestoreDatabaseId ?? '',
+        storageBucket: raw.storageBucket ?? '',
+        messagingSenderId: raw.messagingSenderId ?? '',
+      });
+    } catch (error) {
+      console.error('Failed to read firebase-applet-config.json:', error);
+      res.status(500).json({ error: 'Firebase client config unavailable.' });
+    }
+  });
+
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));

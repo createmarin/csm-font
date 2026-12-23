@@ -474,7 +474,7 @@ export function BilogSection({
               {countdown && (
                 <>
                   <span aria-hidden="true" className="text-neutral-600">·</span>
-                  <span className="font-dot text-led-cyan text-glow-cyan tabular-nums">
+                  <span className="font-clock text-led-cyan text-glow-cyan tabular-nums">
                     {countdown}
                   </span>
                 </>
@@ -552,7 +552,8 @@ export function BilogSection({
                 <dd className="text-sm font-bold text-white flex items-center gap-1.5 tabular-nums">
                   <Clock className="w-4 h-4 text-neutral-300 shrink-0" />
                   <span>
-                    {formatDateWithWeekday(activeSchedule.publishDate)} {activeSchedule.publishTime}
+                    {formatDateWithWeekday(activeSchedule.publishDate)}{' '}
+                    <span className="font-clock">{activeSchedule.publishTime}</span>
                   </span>
                 </dd>
               </div>
@@ -560,16 +561,20 @@ export function BilogSection({
               <div className="space-y-1">
                 <dt className="text-neutral-400">接近放送の予定</dt>
                 <dd className="text-sm text-neutral-200 tabular-nums">
-                  公開5分前（{(() => {
-                    const ms = parseJstDateTimeMs(activeSchedule.publishDate, activeSchedule.publishTime);
-                    if (ms === null) return '17:55';
-                    return new Intl.DateTimeFormat('ja-JP', {
-                      timeZone: 'Asia/Tokyo',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hourCycle: 'h23',
-                    }).format(new Date(ms - 5 * 60 * 1000));
-                  })()} 頃）に自動案内
+                  公開5分前（
+                  <span className="font-clock">
+                    {(() => {
+                      const ms = parseJstDateTimeMs(activeSchedule.publishDate, activeSchedule.publishTime);
+                      if (ms === null) return '17:55';
+                      return new Intl.DateTimeFormat('ja-JP', {
+                        timeZone: 'Asia/Tokyo',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hourCycle: 'h23',
+                      }).format(new Date(ms - 5 * 60 * 1000));
+                    })()}
+                  </span>
+                  {' '}頃）に自動案内
                 </dd>
               </div>
             </dl>
@@ -811,7 +816,15 @@ export function BilogSection({
           <div className="flex flex-wrap items-center gap-2.5 text-xs text-neutral-600">
             {user ? (
               <>
-                <span>CSM-IDで同期中</span>
+                <span className="inline-flex items-center gap-1">
+                  <img
+                    src="/assets/aistudio/CSM-ID_______3c9593d1.png"
+                    alt="CSM-ID"
+                    referrerPolicy="no-referrer"
+                    className="h-5 w-auto object-contain inline-block"
+                  />
+                  <span>で同期中</span>
+                </span>
                 {pendingLocalBookmarks.length > 0 && (
                   <button
                     type="button"

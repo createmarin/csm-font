@@ -117,6 +117,19 @@ const BILOG_APPROACH_MELODY: NoteSpec[] = [
   { freq: 783.99, start: 1.52, duration: 0.9 }, // G5
 ];
 
+// 接近放送の読み上げ専用辞書（画面上の表記は変更しません）
+const TTS_PRONUNCIATION_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/Bilog/gi, 'バイログ'],
+  [/山口街中/g, 'やまぐちまちなか'],
+];
+
+function applyTtsPronunciations(text: string): string {
+  return TTS_PRONUNCIATION_RULES.reduce(
+    (acc, [pattern, reading]) => acc.replace(pattern, reading),
+    text
+  );
+}
+
 function speakJapanese(text: string, runId: number): Promise<void> {
   return new Promise((resolve) => {
     if (
@@ -129,7 +142,7 @@ function speakJapanese(text: string, runId: number): Promise<void> {
     }
 
     try {
-      const spokenText = text.replace(/Bilog/gi, 'バイログ');
+      const spokenText = applyTtsPronunciations(text);
       const utterance = new SpeechSynthesisUtterance(spokenText);
       utterance.lang = 'ja-JP';
       utterance.rate = 1.0;
