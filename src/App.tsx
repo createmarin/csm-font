@@ -4,6 +4,7 @@ import { BilogSection } from './components/BilogSection';
 import { CsmIdGateSection } from './components/CsmIdGateSection';
 import { DepartureBoard } from './components/DepartureBoard';
 import { InfoSection } from './components/InfoSection';
+import { LegalModal } from './components/LegalModal';
 import { StoreSection } from './components/StoreSection';
 import {
   playBilogApproachBroadcast,
@@ -21,6 +22,7 @@ import {
   type TimeTreeUpcomingEvent,
 } from './lib/bilogSchedule';
 import type { FavoriteLine } from './lib/csmProfileSchema';
+import type { LegalDocId } from './lib/legalDocuments';
 import { LINE_LABELS } from './lib/portalData';
 
 interface ModalState {
@@ -101,6 +103,18 @@ function readInitialKoresukiId(): string | null {
   }
 }
 
+function readInitialLegalDoc(): LegalDocId | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('legal') ?? '').trim().toLowerCase();
+    if (raw === 'privacy' || raw === 'terms') return raw;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [pendingKoresukiId, setPendingKoresukiId] = useState<string | null>(() =>
     readInitialKoresukiId()
@@ -108,6 +122,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<FavoriteLine>(() =>
     readInitialKoresukiId() ? 'bilog' : 'id'
   );
+  const [legalDoc, setLegalDoc] = useState<LegalDocId | null>(() => readInitialLegalDoc());
   const [soundOn, setSoundOn] = useState(true);
   const [logoFailed, setLogoFailed] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
@@ -116,6 +131,30 @@ export default function App() {
   const [calendarOverview, setCalendarOverview] = useState('');
   const [loadingTimeTree, setLoadingTimeTree] = useState(true);
   const [broadcastText, setBroadcastText] = useState<string | null>(null);
+
+  const openLegalDoc = useCallback((doc: LegalDocId) => {
+    setLegalDoc(doc);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('legal', doc);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history API restrictions.
+    }
+  }, []);
+
+  const closeLegalDoc = useCallback(() => {
+    setLegalDoc(null);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('legal')) {
+        url.searchParams.delete('legal');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history API restrictions.
+    }
+  }, []);
 
   useEffect(() => {
     if (!pendingKoresukiId) return;
@@ -351,13 +390,45 @@ export default function App() {
         {activeTab === 'store' && <StoreSection />}
         {activeTab === 'id' && <CsmIdGateSection onNotify={openNotify} />}
         {activeTab === 'info' && (
-          <InfoSection onActionSound={() => playChime()} onNotify={openNotify} />
+          <InfoSection
+            onActionSound={() => playChime()}
+            onNotify={openNotify}
+            onOpenLegal={openLegalDoc}
+          />
         )}
       </main>
 
       <div className="relative z-10 mt-10">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 pb-3 text-xs text-slate-500">
+          <button
+            type="button"
+            onClick={() => openLegalDoc('terms')}
+            className="hover:text-sky-700 hover:underline transition-colors cursor-pointer"
+          >
+            利用規約
+          </button>
+          <span aria-hidden="true" className="text-slate-300">
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={() => openLegalDoc('privacy')}
+            className="hover:text-sky-700 hover:underline transition-colors cursor-pointer"
+          >
+            プライバシーポリシー
+          </button>
+        </div>
         <csmarin-footer></csmarin-footer>
       </div>
+
+      {/* Legal Documents Modal */}
+      {legalDoc && (
+        <LegalModal
+          activeDoc={legalDoc}
+          onChangeDoc={openLegalDoc}
+          onClose={closeLegalDoc}
+        />
+      )}
 
       {/* Notification / Article Modal */}
       {modal && (

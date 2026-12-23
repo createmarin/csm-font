@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Building2, ExternalLink, Info, Mail, Send } from 'lucide-react';
 import { LINE_LABELS } from '../lib/portalData';
+import type { LegalDocId } from '../lib/legalDocuments';
 import { WpArticleFeed } from './WpArticleFeed';
 
 const STUDIO_EMAIL = 'info@csmarin.com';
@@ -9,9 +10,10 @@ const CORPORATE_URL = 'https://www.csmarin.com';
 interface InfoSectionProps {
   onActionSound: () => void;
   onNotify: (title: string, message: string) => void;
+  onOpenLegal: (doc: LegalDocId) => void;
 }
 
-export function InfoSection({ onActionSound, onNotify }: InfoSectionProps) {
+export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectionProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -222,6 +224,31 @@ export function InfoSection({ onActionSound, onNotify }: InfoSectionProps) {
                     <span>公式ストアを開く</span>
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </a>
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500 shrink-0">規約・ポリシー</dt>
+                <dd className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-right">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onActionSound();
+                      onOpenLegal('terms');
+                    }}
+                    className="font-medium text-sky-700 hover:underline cursor-pointer"
+                  >
+                    利用規約
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onActionSound();
+                      onOpenLegal('privacy');
+                    }}
+                    className="font-medium text-sky-700 hover:underline cursor-pointer"
+                  >
+                    プライバシーポリシー
+                  </button>
                 </dd>
               </div>
             </dl>
