@@ -4,6 +4,7 @@ import { BilogSection } from './components/BilogSection';
 import { CsmIdGateSection } from './components/CsmIdGateSection';
 import { DepartureBoard } from './components/DepartureBoard';
 import { InfoSection } from './components/InfoSection';
+import { LaunchCountdownBanner } from './components/LaunchCountdownBanner';
 import { LegalModal } from './components/LegalModal';
 import { StoreSection } from './components/StoreSection';
 import {
@@ -311,6 +312,9 @@ export default function App() {
             )}
           </button>
         </div>
+
+        {/* Launch Countdown Banner (auto-switches at 2026-12-27 17:00 JST) */}
+        <LaunchCountdownBanner />
 
         {/* Large LED Departure Board */}
         <DepartureBoard
