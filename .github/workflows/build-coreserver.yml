@@ -28,6 +28,7 @@ jobs:
 
       - name: Build static site
         run: npm run build
+        env: VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }} 
 
       - name: Package CoreServer upload bundle
         run: |
