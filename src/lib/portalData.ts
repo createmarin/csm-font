@@ -1,5 +1,6 @@
 import type { FavoriteLine } from './csmProfileSchema';
 
+export type HubTab = FavoriteLine | 'csmli';
 export type BoardCategory = 'WEB' | '物販' | 'アカウント' | 'サービス';
 
 export interface LineMeta {
@@ -11,7 +12,7 @@ export interface LineMeta {
   ledColorClass: string;
 }
 
-export const LINE_LABELS: Record<FavoriteLine, LineMeta> = {
+export const LINE_LABELS: Record<HubTab, LineMeta> = {
   bilog: {
     track: '1番線',
     name: 'Bilog線',
@@ -44,6 +45,14 @@ export const LINE_LABELS: Record<FavoriteLine, LineMeta> = {
     category: 'サービス',
     ledColorClass: 'text-sky-300',
   },
+  csmli: {
+    track: '5番線',
+    name: 'csm.li',
+    sub: '5-Digit Short URL (仮)',
+    summary: '数字5桁の短縮コード入力 · 仮運用中',
+    category: 'サービス',
+    ledColorClass: 'text-violet-300',
+  },
 };
 
 export interface ScheduleItem {
@@ -52,19 +61,28 @@ export interface ScheduleItem {
   dest: string;
   title: string;
   colorClass: string;
-  tab: FavoriteLine;
+  tab: HubTab;
 }
 
-export const SCHEDULE_DATA: ScheduleItem[] = (['bilog', 'store', 'id', 'info'] as const).map(
-  (tab) => {
-    const meta = LINE_LABELS[tab];
-    return {
-      track: meta.track,
-      type: meta.category,
-      dest: meta.name,
-      title: meta.summary,
-      colorClass: meta.ledColorClass,
-      tab,
-    };
-  }
-);
+/**
+ * Set to true once csm.li is acquired and officially announced.
+ * While false, Track 5 stays hidden from the departure board and tab bar
+ * (direct preview remains accessible via ?li=00001).
+ */
+export const SHOW_CSM_LI_TAB = false;
+
+const VISIBLE_TABS: readonly HubTab[] = SHOW_CSM_LI_TAB
+  ? ['bilog', 'store', 'id', 'info', 'csmli']
+  : ['bilog', 'store', 'id', 'info'];
+
+export const SCHEDULE_DATA: ScheduleItem[] = VISIBLE_TABS.map((tab) => {
+  const meta = LINE_LABELS[tab];
+  return {
+    track: meta.track,
+    type: meta.category,
+    dest: meta.name,
+    title: meta.summary,
+    colorClass: meta.ledColorClass,
+    tab,
+  };
+});

@@ -286,6 +286,102 @@
         "thumbnailUrl",
         "createdAt"
       ]
+    },
+    "StudioSubmission": {
+      "title": "Studio Form Submission",
+      "description": "Private submission for 応援メッセージ (message), お問い合わせ (inquiry), or プレゼント応募 (present) submitted by a verified CSM-ID user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting CSM-ID user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "csmIdCode": {
+          "type": "string",
+          "description": "Optional CSM-ID pass code (CSM-XXXX-XXXX) or empty string.",
+          "minLength": 0,
+          "maxLength": 13,
+          "pattern": "^(|CSM-[0-9]{4}-[A-Z0-9]{4})$"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Submission form category.",
+          "enum": ["message", "inquiry", "present"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Processing status controlled by studio admins.",
+          "enum": ["new", "read", "replied", "archived"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Sender display name or nickname.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "description": "Reply or contact email address (empty allowed for cheering messages).",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "subject": {
+          "type": "string",
+          "description": "Inquiry subject or present campaign name.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "body": {
+          "type": "string",
+          "description": "Main message or inquiry body text.",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "keyword": {
+          "type": "string",
+          "description": "Optional campaign keyword for present entries.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional shipping address for present entries (private PII).",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "agreedToPolicy": {
+          "type": "boolean",
+          "description": "Whether the sender agreed to the Privacy Policy and Terms."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the submission was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the submission status was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "csmIdCode",
+        "kind",
+        "status",
+        "name",
+        "email",
+        "subject",
+        "body",
+        "keyword",
+        "address",
+        "agreedToPolicy",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -304,6 +400,10 @@
     "/csmBookmarks/{userId}/articles/{articleId}": {
       "schema": { "$ref": "#/entities/BilogBookmark" },
       "description": "Private per-user saved Bilog articles (これすき) keyed by numeric WordPress post ID."
+    },
+    "/studioSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/StudioSubmission" },
+      "description": "Private studio mailbox storing cheering messages, inquiries, and present entries. Readable only by owner or verified admin; writable only by verified users (create) and verified admins (status update / delete)."
     }
   }
 }

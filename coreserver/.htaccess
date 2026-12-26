@@ -16,12 +16,14 @@ Options -Indexes
   RewriteEngine On
   RewriteBase /
 
-  # Block dotfiles (except .well-known for SSL verification)
+  # Block dotfiles (except .well-known for SSL verification) and local secret files
   RewriteRule ^\.(?!well-known/) - [F,L]
+  RewriteRule ^api/turnstile-secret\.local\.php$ - [F,L]
 
   # API endpoints powered by PHP
   RewriteRule ^api/bilog-upcoming/?$ /api/bilog-upcoming.php [L,QSA]
   RewriteRule ^api/bilog-widget-config/?$ /api/bilog-widget-config.php [L,QSA]
+  RewriteRule ^api/verify-turnstile/?$ /api/verify-turnstile.php [L,QSA]
 
   # Serve existing files and directories directly
   RewriteCond %{REQUEST_FILENAME} -f [OR]

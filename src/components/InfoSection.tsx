@@ -1,7 +1,11 @@
-import { useState, type FormEvent } from 'react';
-import { Building2, ExternalLink, Info, Mail, Send } from 'lucide-react';
+import { useState } from 'react';
+import { Building2, ExternalLink, Info } from 'lucide-react';
+import { useCsmAuth } from '../contexts/CsmAuthContext';
+import { isBilogAdminUser } from '../lib/bilogSchedule';
 import { LINE_LABELS } from '../lib/portalData';
 import type { LegalDocId } from '../lib/legalDocuments';
+import { StudioFormPanel } from './StudioFormPanel';
+import { SubmissionsInbox } from './SubmissionsInbox';
 import { WpArticleFeed } from './WpArticleFeed';
 
 const STUDIO_EMAIL = 'info@csmarin.com';
@@ -14,25 +18,11 @@ interface InfoSectionProps {
 }
 
 export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectionProps) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
+  const { user } = useCsmAuth();
+  const isAdmin = isBilogAdminUser(user);
+  const [inboxRefreshToken, setInboxRefreshToken] = useState(0);
 
   const line = LINE_LABELS.info;
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    onActionSound();
-    const subject = encodeURIComponent(`【CSM-Hubお問い合わせ】${name.trim() || 'ご連絡'}`);
-    const body = encodeURIComponent(
-      `お名前: ${name.trim()}\n返信先メール: ${email.trim()}\n\n${message.trim()}`
-    );
-    window.location.href = `mailto:${STUDIO_EMAIL}?subject=${subject}&body=${body}`;
-    onNotify(
-      'メールアプリを開きます',
-      `宛先 ${STUDIO_EMAIL} への入力内容を準備しました。起動しない場合は、画面右のメールアドレスから直接お送りください。`
-    );
-  };
 
   return (
     <section className="space-y-6">
@@ -68,75 +58,14 @@ export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectio
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <div className="bg-white border border-csm-cyan/30 csm-leaf p-6 space-y-5 shadow-xs">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
-            <h4 className="font-bold text-sm flex items-center gap-2 text-slate-900">
-              <Mail className="w-4 h-4 text-sky-700" />
-              お問い合わせ
-            </h4>
-            <a
-              href={`mailto:${STUDIO_EMAIL}`}
-              className="text-xs font-medium text-sky-700 hover:underline break-all"
-            >
-              {STUDIO_EMAIL}
-            </a>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            <div className="space-y-1.5">
-              <label htmlFor="info-name" className="block text-slate-700 font-medium">
-                お名前
-              </label>
-              <input
-                id="info-name"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="お名前"
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-csm-cyan focus:bg-white"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="info-email" className="block text-slate-700 font-medium">
-                メールアドレス
-              </label>
-              <input
-                id="info-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="info@example.com"
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-csm-cyan focus:bg-white"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="info-message" className="block text-slate-700 font-medium">
-                内容
-              </label>
-              <textarea
-                id="info-message"
-                rows={4}
-                required
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="お問い合わせ内容をご記入ください"
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-csm-cyan focus:bg-white"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-csm-cyan hover:bg-sky-500 text-slate-950 font-bold py-3 px-4 csm-leaf-sm text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>メールを作成して送る</span>
-            </button>
-          </form>
-        </div>
+        <StudioFormPanel
+          onActionSound={onActionSound}
+          onNotify={onNotify}
+          onOpenLegal={onOpenLegal}
+          onSubmitted={() => {
+            if (isAdmin) setInboxRefreshToken((prev) => prev + 1);
+          }}
+        />
 
         <div className="space-y-6">
           <div className="bg-white border border-csm-cyan/30 csm-leaf p-6 space-y-4 shadow-xs">
@@ -273,6 +202,10 @@ export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectio
           </div>
         </div>
       </div>
+
+      {isAdmin && (
+        <SubmissionsInbox refreshToken={inboxRefreshToken} onNotify={onNotify} />
+      )}
 
       <div className="space-y-2">
         <div className="flex justify-end">

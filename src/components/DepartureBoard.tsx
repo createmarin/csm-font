@@ -5,15 +5,14 @@ import {
   parseJstDateTimeMs,
   type BilogSchedule,
 } from '../lib/bilogSchedule';
-import { SCHEDULE_DATA, type BoardCategory, type ScheduleItem } from '../lib/portalData';
-import type { FavoriteLine } from '../lib/csmProfileSchema';
+import { SCHEDULE_DATA, type BoardCategory, type HubTab, type ScheduleItem } from '../lib/portalData';
 
 type FilterType = 'ALL' | BoardCategory;
 
 interface DepartureBoardProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
-  onSelectTrack: (tab: FavoriteLine) => void;
+  onSelectTrack: (tab: HubTab) => void;
   onFilterSound: () => void;
   schedule: BilogSchedule | null;
   broadcastText: string | null;

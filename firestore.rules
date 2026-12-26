@@ -207,6 +207,56 @@ service cloud.firestore {
       return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
     }
 
+    function isValidStudioSubmission(data) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.csmIdCode is string
+        && data.csmIdCode.size() <= 13
+        && data.csmIdCode.matches('^(|CSM-[0-9]{4}-[A-Z0-9]{4})$')
+        && data.kind is string
+        && data.kind in ['message', 'inquiry', 'present']
+        && data.status is string
+        && data.status in ['new', 'read', 'replied', 'archived']
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.email is string
+        && data.email.size() <= 254
+        && data.subject is string
+        && data.subject.size() <= 100
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 1200
+        && data.keyword is string
+        && data.keyword.size() <= 100
+        && data.address is string
+        && data.address.size() <= 200
+        && data.agreedToPolicy is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasExactStudioSubmissionKeys(data) {
+      let keys = [
+        'uid',
+        'csmIdCode',
+        'kind',
+        'status',
+        'name',
+        'email',
+        'subject',
+        'body',
+        'keyword',
+        'address',
+        'agreedToPolicy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
     // --- Collection 0: Admins (managed server-side / console only) ---
     match /admins/{adminId} {
       allow read, write: if false;
@@ -342,6 +392,39 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isOwner(userId)
         && isValidNumericId(articleId, 32);
+    }
+
+    // --- Collection 5: Private Studio Submissions Mailbox (Message / Inquiry / Present) ---
+    match /studioSubmissions/{submissionId} {
+      allow get: if isValidId(submissionId)
+        && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+
+      allow list: if isAdmin()
+        || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(submissionId)
+        && hasExactStudioSubmissionKeys(incoming())
+        && isValidStudioSubmission(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().agreedToPolicy == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(submissionId)
+        && isAdmin()
+        && isValidStudioSubmission(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(submissionId)
+        && isAdmin();
     }
   }
 }

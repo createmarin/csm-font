@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, ExternalLink, Info, Newspaper, QrCode, ShoppingBag, X } from 'lucide-react';
+import { Bell, ExternalLink, Info, Link2, Newspaper, QrCode, ShoppingBag, X } from 'lucide-react';
 import { BilogSection } from './components/BilogSection';
 import { CsmIdGateSection } from './components/CsmIdGateSection';
+import { CsmLiSection } from './components/CsmLiSection';
 import { DepartureBoard } from './components/DepartureBoard';
 import { InfoSection } from './components/InfoSection';
 import { LaunchCountdownBanner } from './components/LaunchCountdownBanner';
@@ -22,9 +23,9 @@ import {
   type BilogSchedule,
   type TimeTreeUpcomingEvent,
 } from './lib/bilogSchedule';
-import type { FavoriteLine } from './lib/csmProfileSchema';
+import { CSM_LI_CODE_PATTERN } from './lib/csmLiLinks';
 import type { LegalDocId } from './lib/legalDocuments';
-import { LINE_LABELS } from './lib/portalData';
+import { LINE_LABELS, SHOW_CSM_LI_TAB, type HubTab } from './lib/portalData';
 
 interface ModalState {
   title: string;
@@ -34,7 +35,7 @@ interface ModalState {
 }
 
 const TRACK_TABS: {
-  id: FavoriteLine;
+  id: HubTab;
   track: string;
   title: string;
   sub: string;
@@ -43,6 +44,7 @@ const TRACK_TABS: {
   activeBg: string;
   logo?: string;
   logoHeight?: string;
+  colSpanClass?: string;
   icon: typeof Newspaper;
 }[] = [
   {
@@ -91,7 +93,22 @@ const TRACK_TABS: {
     activeBg: 'bg-csm-cyan-soft/70',
     icon: Info,
   },
+  {
+    id: 'csmli',
+    track: LINE_LABELS.csmli.track,
+    title: LINE_LABELS.csmli.name,
+    sub: LINE_LABELS.csmli.sub,
+    accentText: 'text-violet-700',
+    activeBorder: 'border-violet-500',
+    activeBg: 'bg-violet-50/80',
+    colSpanClass: 'col-span-2 lg:col-span-1',
+    icon: Link2,
+  },
 ];
+
+const VISIBLE_TRACK_TABS = SHOW_CSM_LI_TAB
+  ? TRACK_TABS
+  : TRACK_TABS.filter((tab) => tab.id !== 'csmli');
 
 function readInitialKoresukiId(): string | null {
   if (typeof window === 'undefined') return null;
@@ -116,13 +133,29 @@ function readInitialLegalDoc(): LegalDocId | null {
   }
 }
 
+function readInitialCsmLiCode(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('li') ?? '').trim();
+    return CSM_LI_CODE_PATTERN.test(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [pendingKoresukiId, setPendingKoresukiId] = useState<string | null>(() =>
     readInitialKoresukiId()
   );
-  const [activeTab, setActiveTab] = useState<FavoriteLine>(() =>
-    readInitialKoresukiId() ? 'bilog' : 'id'
+  const [pendingLiCode, setPendingLiCode] = useState<string | null>(() =>
+    readInitialCsmLiCode()
   );
+  const [activeTab, setActiveTab] = useState<HubTab>(() => {
+    if (readInitialKoresukiId()) return 'bilog';
+    if (readInitialCsmLiCode()) return 'csmli';
+    return 'id';
+  });
   const [legalDoc, setLegalDoc] = useState<LegalDocId | null>(() => readInitialLegalDoc());
   const [soundOn, setSoundOn] = useState(true);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -132,6 +165,10 @@ export default function App() {
   const [calendarOverview, setCalendarOverview] = useState('');
   const [loadingTimeTree, setLoadingTimeTree] = useState(true);
   const [broadcastText, setBroadcastText] = useState<string | null>(null);
+
+  const clearPendingLiCode = useCallback(() => {
+    setPendingLiCode(null);
+  }, []);
 
   const openLegalDoc = useCallback((doc: LegalDocId) => {
     setLegalDoc(doc);
@@ -256,7 +293,7 @@ export default function App() {
     });
   };
 
-  const switchTab = (tab: FavoriteLine) => {
+  const switchTab = (tab: HubTab) => {
     playChime();
     setActiveTab(tab);
   };
@@ -332,9 +369,11 @@ export default function App() {
         {/* Platform Switch Tabs with Official Logos & Leaf Motif */}
         <nav
           aria-label="のりかえ案内"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4"
+          className={`grid grid-cols-2 ${
+            SHOW_CSM_LI_TAB ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+          } gap-3 md:gap-4`}
         >
-          {TRACK_TABS.map((tab) => {
+          {VISIBLE_TRACK_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -343,6 +382,8 @@ export default function App() {
                 type="button"
                 onClick={() => switchTab(tab.id)}
                 className={`relative overflow-hidden border-2 csm-leaf p-4 text-left transition-colors cursor-pointer ${
+                  tab.colSpanClass ?? ''
+                } ${
                   active
                     ? `${tab.activeBorder} ${tab.activeBg}`
                     : 'bg-white border-slate-200 hover:border-csm-cyan/70 hover:bg-slate-50'
@@ -398,6 +439,13 @@ export default function App() {
             onActionSound={() => playChime()}
             onNotify={openNotify}
             onOpenLegal={openLegalDoc}
+          />
+        )}
+        {activeTab === 'csmli' && (
+          <CsmLiSection
+            initialCode={pendingLiCode}
+            onClearInitialCode={clearPendingLiCode}
+            onActionSound={() => playChime()}
           />
         )}
       </main>

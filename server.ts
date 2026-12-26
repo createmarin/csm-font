@@ -263,6 +263,47 @@ async function startServer() {
     }
   });
 
+  app.post('/api/verify-turnstile', express.json({ limit: '16kb' }), async (req, res) => {
+    const secret = (process.env.TURNSTILE_SECRET_KEY ?? '').trim();
+    res.setHeader('Cache-Control', 'no-store');
+    if (!secret) {
+      res.status(503).json({ ok: false, error: 'Turnstile secret key is not configured.' });
+      return;
+    }
+
+    const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    if (!token || token.length > 2048) {
+      res.status(400).json({ ok: false, error: 'Missing or invalid Turnstile token.' });
+      return;
+    }
+
+    try {
+      const form = new URLSearchParams({
+        secret,
+        response: token,
+      });
+      const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!verifyRes.ok) {
+        res.status(502).json({ ok: false, error: 'Turnstile verification service unavailable.' });
+        return;
+      }
+      const data = (await verifyRes.json()) as { success?: boolean };
+      if (!data.success) {
+        res.status(403).json({ ok: false, error: 'Turnstile verification failed.' });
+        return;
+      }
+      res.json({ ok: true });
+    } catch (error) {
+      console.warn('Turnstile verification error:', error);
+      res.status(502).json({ ok: false, error: 'Turnstile verification request failed.' });
+    }
+  });
+
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
