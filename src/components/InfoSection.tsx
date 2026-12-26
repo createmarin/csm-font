@@ -1,22 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, ExternalLink, Info } from 'lucide-react';
-import { useCsmAuth } from '../contexts/CsmAuthContext';
-import { isBilogAdminUser } from '../lib/bilogSchedule';
+import {
+  Building2,
+  ExternalLink,
+  Gift,
+  Heart,
+  Info,
+  Mail,
+  MessageSquareText,
+} from 'lucide-react';
 import { LINE_LABELS } from '../lib/portalData';
 import type { LegalDocId } from '../lib/legalDocuments';
-import {
-  BUILT_IN_STUDIO_FORMS,
-  fetchStudioForms,
-  sortStudioForms,
-  type StudioFormDefinition,
-} from '../lib/studioForms';
-import { FormManagerPanel } from './FormManagerPanel';
-import { StudioFormPanel } from './StudioFormPanel';
-import { SubmissionsInbox } from './SubmissionsInbox';
 import { WpArticleFeed } from './WpArticleFeed';
 
 const STUDIO_EMAIL = 'info@csmarin.com';
 const CORPORATE_URL = 'https://www.csmarin.com';
+const FORMS_URL = 'https://form.csmarin.com/';
 
 interface InfoSectionProps {
   initialFormId?: string | null;
@@ -28,63 +25,45 @@ interface InfoSectionProps {
 
 export function InfoSection({
   initialFormId = null,
-  onClearInitialFormId,
   onActionSound,
-  onNotify,
   onOpenLegal,
 }: InfoSectionProps) {
-  const { authReady, user } = useCsmAuth();
-  const isAdmin = isBilogAdminUser(user);
-  const [inboxRefreshToken, setInboxRefreshToken] = useState(0);
-  const [customForms, setCustomForms] = useState<StudioFormDefinition[]>([]);
-  const [loadingForms, setLoadingForms] = useState(true);
-  const [selectedFormId, setSelectedFormId] = useState<string | null>(initialFormId);
-
-  const loadForms = useCallback(async () => {
-    setLoadingForms(true);
-    try {
-      const rows = await fetchStudioForms(isAdmin);
-      setCustomForms(rows);
-    } catch {
-      // Keep built-in forms available even if custom catalog fails to load
-      setCustomForms([]);
-    } finally {
-      setLoadingForms(false);
-    }
-  }, [isAdmin]);
-
-  useEffect(() => {
-    if (!authReady) return;
-    void loadForms();
-  }, [authReady, loadForms]);
-
-  useEffect(() => {
-    if (!initialFormId) return;
-    setSelectedFormId(initialFormId);
-    onClearInitialFormId?.();
-  }, [initialFormId, onClearInitialFormId]);
-
-  const handleSelectForm = useCallback((formId: string | null) => {
-    setSelectedFormId(formId);
-    try {
-      const url = new URL(window.location.href);
-      if (formId) {
-        url.searchParams.set('form', formId);
-      } else {
-        url.searchParams.delete('form');
-      }
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    } catch {
-      // Ignore history API restrictions.
-    }
-  }, []);
-
-  const allForms = useMemo(
-    () => sortStudioForms([...customForms, ...BUILT_IN_STUDIO_FORMS]),
-    [customForms]
-  );
-
   const line = LINE_LABELS.info;
+
+  // Keep a direct target URL when someone visits hub.csmarin.com/?form=...
+  const redirectedFormUrl = initialFormId
+    ? `${FORMS_URL}?form=${encodeURIComponent(initialFormId)}`
+    : null;
+
+  const formShortcuts = [
+    {
+      id: 'default-message',
+      title: '応援メッセージ',
+      description: '感想・リクエスト・応援コメント',
+      href: `${FORMS_URL}?form=default-message`,
+      icon: Heart,
+      cardClass: 'bg-csm-cyan-soft/40 border-csm-cyan/40 hover:border-csm-cyan hover:bg-csm-cyan-soft/70',
+      iconClass: 'text-sky-700',
+    },
+    {
+      id: 'default-inquiry',
+      title: 'お問い合わせ',
+      description: '制作のご相談・不具合報告・各種連絡',
+      href: `${FORMS_URL}?form=default-inquiry`,
+      icon: Mail,
+      cardClass: 'bg-slate-50 border-slate-200 hover:border-slate-800 hover:bg-slate-100/70',
+      iconClass: 'text-slate-700',
+    },
+    {
+      id: 'campaigns',
+      title: '各企画・プレゼント応募',
+      description: '実施中の企画フォーム一覧を見る',
+      href: FORMS_URL,
+      icon: Gift,
+      cardClass: 'bg-amber-50/55 border-amber-300/80 hover:border-amber-500 hover:bg-amber-50',
+      iconClass: 'text-amber-700',
+    },
+  ];
 
   return (
     <section className="space-y-6">
@@ -120,18 +99,88 @@ export function InfoSection({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <StudioFormPanel
-          forms={allForms}
-          loadingForms={loadingForms}
-          selectedFormId={selectedFormId}
-          onSelectForm={handleSelectForm}
-          onActionSound={onActionSound}
-          onNotify={onNotify}
-          onOpenLegal={onOpenLegal}
-          onSubmitted={() => {
-            if (isAdmin) setInboxRefreshToken((prev) => prev + 1);
-          }}
-        />
+        {/* Official Forms Hub Card (form.csmarin.com) */}
+        <div className="bg-white border border-csm-cyan/30 csm-leaf p-6 space-y-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div className="flex items-center gap-2">
+              <MessageSquareText className="w-4 h-4 text-sky-700" />
+              <h4 className="font-bold text-sm text-slate-900">
+                公式フォーム（CSM-Forms）
+              </h4>
+            </div>
+            <span className="text-xs font-mono text-slate-500">form.csmarin.com</span>
+          </div>
+
+          {redirectedFormUrl && (
+            <div className="bg-sky-50 border border-sky-300 csm-leaf-sm p-3.5 space-y-2">
+              <p className="text-xs font-bold text-sky-900">
+                各種フォームは専用サイト「CSM-Forms」へ移転しました。
+              </p>
+              <a
+                href={redirectedFormUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onActionSound}
+                className="inline-flex items-center gap-1.5 bg-sky-700 hover:bg-sky-800 text-white font-bold px-3.5 py-2 csm-leaf-sm text-xs transition-colors"
+              >
+                <span>指定のフォームを開く</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          )}
+
+          <p className="text-sm text-slate-700 leading-relaxed">
+            応援メッセージ・お問い合わせ・各企画のプレゼント応募など、企画ごとの専用フォームは公式フォームサイト <strong>CSM-Forms</strong> で受け付けています。CSM-ID でのログインに対応しています。
+          </p>
+
+          <div className="space-y-2.5">
+            {formShortcuts.map((item) => {
+              const Icon = item.icon;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onActionSound}
+                  className={`flex items-center justify-between gap-3 border-2 csm-leaf-sm p-4 transition-colors group ${item.cardClass}`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 bg-white border border-slate-200/80 csm-leaf-sm shrink-0">
+                      <Icon className={`w-4 h-4 ${item.iconClass}`} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900">{item.title}</div>
+                      <div className="text-xs text-slate-600 mt-0.5">{item.description}</div>
+                    </div>
+                  </div>
+                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-slate-900 shrink-0 transition-colors" />
+                </a>
+              );
+            })}
+          </div>
+
+          <a
+            href={FORMS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onActionSound}
+            className="w-full bg-csm-cyan hover:bg-sky-500 text-slate-950 font-bold py-3.5 px-4 csm-leaf-sm text-sm transition-colors flex items-center justify-center gap-2"
+          >
+            <span>CSM-Forms を開く</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
+
+          <div className="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>フォームが使えない場合の直接メール</span>
+            <a
+              href={`mailto:${STUDIO_EMAIL}`}
+              className="font-medium text-sky-700 hover:underline break-all"
+            >
+              {STUDIO_EMAIL}
+            </a>
+          </div>
+        </div>
 
         <div className="space-y-6">
           <div className="bg-white border border-csm-cyan/30 csm-leaf p-6 space-y-4 shadow-xs">
@@ -176,6 +225,20 @@ export function InfoSection({
                     className="font-medium text-sky-700 hover:underline break-all"
                   >
                     {STUDIO_EMAIL}
+                  </a>
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500 shrink-0">公式フォーム</dt>
+                <dd className="text-right">
+                  <a
+                    href={FORMS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline"
+                  >
+                    <span>CSM-Forms を開く</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </a>
                 </dd>
               </div>
@@ -268,27 +331,6 @@ export function InfoSection({
           </div>
         </div>
       </div>
-
-      {isAdmin && user && (
-        <div className="space-y-6">
-          <FormManagerPanel
-            adminUid={user.uid}
-            customForms={customForms}
-            onFormsChanged={() => void loadForms()}
-            onSelectFormForPreview={(formId) => {
-              onActionSound();
-              handleSelectForm(formId);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNotify={onNotify}
-          />
-          <SubmissionsInbox
-            forms={allForms}
-            refreshToken={inboxRefreshToken}
-            onNotify={onNotify}
-          />
-        </div>
-      )}
 
       <div className="space-y-2">
         <div className="flex justify-end">

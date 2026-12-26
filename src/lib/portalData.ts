@@ -41,7 +41,7 @@ export const LINE_LABELS: Record<HubTab, LineMeta> = {
     track: '4番線',
     name: 'うすブルーの窓口',
     sub: 'Contact & Studio Info',
-    summary: 'お問い合わせ · スタジオ概要 · お知らせ',
+    summary: 'お問い合わせ · 各種フォーム（CSM-Forms） · スタジオ概要 · お知らせ',
     category: 'サービス',
     ledColorClass: 'text-sky-300',
   },
