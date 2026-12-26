@@ -306,6 +306,13 @@
           "maxLength": 13,
           "pattern": "^(|CSM-[0-9]{4}-[A-Z0-9]{4})$"
         },
+        "formId": {
+          "type": "string",
+          "description": "Target form ID (built-in 'default-message', 'default-inquiry', or a /studioForms/{formId} document ID).",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "kind": {
           "type": "string",
           "description": "Submission form category.",
@@ -370,6 +377,7 @@
       "required": [
         "uid",
         "csmIdCode",
+        "formId",
         "kind",
         "status",
         "name",
@@ -379,6 +387,108 @@
         "keyword",
         "address",
         "agreedToPolicy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioForm": {
+      "title": "Studio Campaign Form Definition",
+      "description": "Non-PII form definition managed by studio admins so each campaign or contact purpose has its own selectable form.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the campaign or form.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "kind": {
+          "type": "string",
+          "description": "Form category used for styling and inbox grouping.",
+          "enum": ["message", "inquiry", "present"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Overview, rules, or instructions displayed on the card and form page.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "deadlineText": {
+          "type": "string",
+          "description": "Optional human-readable deadline label (e.g., 2027/01/31 23:59まで).",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "bodyLabel": {
+          "type": "string",
+          "description": "Prompt label for the main textarea field.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "bodyPlaceholder": {
+          "type": "string",
+          "description": "Placeholder text inside the main textarea field.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "askKeyword": {
+          "type": "boolean",
+          "description": "Whether to display a keyword/passphrase input field."
+        },
+        "keywordLabel": {
+          "type": "string",
+          "description": "Label for the optional keyword field.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "askAddress": {
+          "type": "boolean",
+          "description": "Whether to display a shipping address input field (private PII in submission)."
+        },
+        "requireEmail": {
+          "type": "boolean",
+          "description": "Whether the sender email address is required."
+        },
+        "isOpen": {
+          "type": "boolean",
+          "description": "Whether the form is currently accepting submissions and visible publicly."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display order priority (0 to 999, lower appears first)."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the studio admin who created the form.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the form was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the form was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "kind",
+        "description",
+        "deadlineText",
+        "bodyLabel",
+        "bodyPlaceholder",
+        "askKeyword",
+        "keywordLabel",
+        "askAddress",
+        "requireEmail",
+        "isOpen",
+        "sortOrder",
+        "createdBy",
         "createdAt",
         "updatedAt"
       ]
@@ -403,7 +513,11 @@
     },
     "/studioSubmissions/{submissionId}": {
       "schema": { "$ref": "#/entities/StudioSubmission" },
-      "description": "Private studio mailbox storing cheering messages, inquiries, and present entries. Readable only by owner or verified admin; writable only by verified users (create) and verified admins (status update / delete)."
+      "description": "Private studio mailbox storing cheering messages, inquiries, and present entries linked to a specific formId. Readable only by owner or verified admin; writable only by verified users (create) and verified admins (status update / delete)."
+    },
+    "/studioForms/{formId}": {
+      "schema": { "$ref": "#/entities/StudioForm" },
+      "description": "Admin-managed catalog of individual campaign/purpose forms. Open forms (isOpen == true) are readable publicly; draft/closed forms and all writes are restricted to verified admins."
     }
   }
 }

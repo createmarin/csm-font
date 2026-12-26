@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, ExternalLink, Info } from 'lucide-react';
 import { useCsmAuth } from '../contexts/CsmAuthContext';
 import { isBilogAdminUser } from '../lib/bilogSchedule';
 import { LINE_LABELS } from '../lib/portalData';
 import type { LegalDocId } from '../lib/legalDocuments';
+import {
+  BUILT_IN_STUDIO_FORMS,
+  fetchStudioForms,
+  sortStudioForms,
+  type StudioFormDefinition,
+} from '../lib/studioForms';
+import { FormManagerPanel } from './FormManagerPanel';
 import { StudioFormPanel } from './StudioFormPanel';
 import { SubmissionsInbox } from './SubmissionsInbox';
 import { WpArticleFeed } from './WpArticleFeed';
@@ -12,15 +19,70 @@ const STUDIO_EMAIL = 'info@csmarin.com';
 const CORPORATE_URL = 'https://www.csmarin.com';
 
 interface InfoSectionProps {
+  initialFormId?: string | null;
+  onClearInitialFormId?: () => void;
   onActionSound: () => void;
   onNotify: (title: string, message: string) => void;
   onOpenLegal: (doc: LegalDocId) => void;
 }
 
-export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectionProps) {
-  const { user } = useCsmAuth();
+export function InfoSection({
+  initialFormId = null,
+  onClearInitialFormId,
+  onActionSound,
+  onNotify,
+  onOpenLegal,
+}: InfoSectionProps) {
+  const { authReady, user } = useCsmAuth();
   const isAdmin = isBilogAdminUser(user);
   const [inboxRefreshToken, setInboxRefreshToken] = useState(0);
+  const [customForms, setCustomForms] = useState<StudioFormDefinition[]>([]);
+  const [loadingForms, setLoadingForms] = useState(true);
+  const [selectedFormId, setSelectedFormId] = useState<string | null>(initialFormId);
+
+  const loadForms = useCallback(async () => {
+    setLoadingForms(true);
+    try {
+      const rows = await fetchStudioForms(isAdmin);
+      setCustomForms(rows);
+    } catch {
+      // Keep built-in forms available even if custom catalog fails to load
+      setCustomForms([]);
+    } finally {
+      setLoadingForms(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    void loadForms();
+  }, [authReady, loadForms]);
+
+  useEffect(() => {
+    if (!initialFormId) return;
+    setSelectedFormId(initialFormId);
+    onClearInitialFormId?.();
+  }, [initialFormId, onClearInitialFormId]);
+
+  const handleSelectForm = useCallback((formId: string | null) => {
+    setSelectedFormId(formId);
+    try {
+      const url = new URL(window.location.href);
+      if (formId) {
+        url.searchParams.set('form', formId);
+      } else {
+        url.searchParams.delete('form');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history API restrictions.
+    }
+  }, []);
+
+  const allForms = useMemo(
+    () => sortStudioForms([...customForms, ...BUILT_IN_STUDIO_FORMS]),
+    [customForms]
+  );
 
   const line = LINE_LABELS.info;
 
@@ -59,6 +121,10 @@ export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectio
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <StudioFormPanel
+          forms={allForms}
+          loadingForms={loadingForms}
+          selectedFormId={selectedFormId}
+          onSelectForm={handleSelectForm}
           onActionSound={onActionSound}
           onNotify={onNotify}
           onOpenLegal={onOpenLegal}
@@ -203,8 +269,25 @@ export function InfoSection({ onActionSound, onNotify, onOpenLegal }: InfoSectio
         </div>
       </div>
 
-      {isAdmin && (
-        <SubmissionsInbox refreshToken={inboxRefreshToken} onNotify={onNotify} />
+      {isAdmin && user && (
+        <div className="space-y-6">
+          <FormManagerPanel
+            adminUid={user.uid}
+            customForms={customForms}
+            onFormsChanged={() => void loadForms()}
+            onSelectFormForPreview={(formId) => {
+              onActionSound();
+              handleSelectForm(formId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNotify={onNotify}
+          />
+          <SubmissionsInbox
+            forms={allForms}
+            refreshToken={inboxRefreshToken}
+            onNotify={onNotify}
+          />
+        </div>
       )}
 
       <div className="space-y-2">

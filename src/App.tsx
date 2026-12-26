@@ -26,6 +26,7 @@ import {
 import { CSM_LI_CODE_PATTERN } from './lib/csmLiLinks';
 import type { LegalDocId } from './lib/legalDocuments';
 import { LINE_LABELS, SHOW_CSM_LI_TAB, type HubTab } from './lib/portalData';
+import { STUDIO_FORM_ID_PATTERN } from './lib/studioForms';
 
 interface ModalState {
   title: string;
@@ -144,6 +145,17 @@ function readInitialCsmLiCode(): string | null {
   }
 }
 
+function readInitialFormId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('form') ?? '').trim();
+    return STUDIO_FORM_ID_PATTERN.test(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [pendingKoresukiId, setPendingKoresukiId] = useState<string | null>(() =>
     readInitialKoresukiId()
@@ -151,9 +163,13 @@ export default function App() {
   const [pendingLiCode, setPendingLiCode] = useState<string | null>(() =>
     readInitialCsmLiCode()
   );
+  const [pendingFormId, setPendingFormId] = useState<string | null>(() =>
+    readInitialFormId()
+  );
   const [activeTab, setActiveTab] = useState<HubTab>(() => {
     if (readInitialKoresukiId()) return 'bilog';
     if (readInitialCsmLiCode()) return 'csmli';
+    if (readInitialFormId()) return 'info';
     return 'id';
   });
   const [legalDoc, setLegalDoc] = useState<LegalDocId | null>(() => readInitialLegalDoc());
@@ -168,6 +184,10 @@ export default function App() {
 
   const clearPendingLiCode = useCallback(() => {
     setPendingLiCode(null);
+  }, []);
+
+  const clearPendingFormId = useCallback(() => {
+    setPendingFormId(null);
   }, []);
 
   const openLegalDoc = useCallback((doc: LegalDocId) => {
@@ -436,6 +456,8 @@ export default function App() {
         {activeTab === 'id' && <CsmIdGateSection onNotify={openNotify} />}
         {activeTab === 'info' && (
           <InfoSection
+            initialFormId={pendingFormId}
+            onClearInitialFormId={clearPendingFormId}
             onActionSound={() => playChime()}
             onNotify={openNotify}
             onOpenLegal={openLegalDoc}

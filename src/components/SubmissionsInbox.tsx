@@ -5,6 +5,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import type { StudioFormDefinition } from '../lib/studioForms';
 import {
   deleteSubmission,
   fetchAllSubmissions,
@@ -19,6 +20,7 @@ import {
 } from '../lib/studioSubmissions';
 
 interface SubmissionsInboxProps {
+  forms: StudioFormDefinition[];
   refreshToken: number;
   onNotify: (title: string, message: string) => void;
 }
@@ -27,10 +29,11 @@ type FilterKind = 'all' | SubmissionKind;
 
 const STATUS_ORDER: readonly SubmissionStatus[] = ['new', 'read', 'replied', 'archived'];
 
-export function SubmissionsInbox({ refreshToken, onNotify }: SubmissionsInboxProps) {
+export function SubmissionsInbox({ forms, refreshToken, onNotify }: SubmissionsInboxProps) {
   const [items, setItems] = useState<StudioSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterKind, setFilterKind] = useState<FilterKind>('all');
+  const [filterFormId, setFilterFormId] = useState<string>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -80,8 +83,13 @@ export function SubmissionsInbox({ refreshToken, onNotify }: SubmissionsInboxPro
     }
   };
 
-  const filtered =
-    filterKind === 'all' ? items : items.filter((row) => row.kind === filterKind);
+  const formTitleById = new Map<string, string>(forms.map((f) => [f.id, f.title]));
+
+  const filtered = items.filter((row) => {
+    if (filterKind !== 'all' && row.kind !== filterKind) return false;
+    if (filterFormId !== 'all' && row.formId !== filterFormId) return false;
+    return true;
+  });
   const unreadCount = items.filter((row) => row.status === 'new').length;
 
   return (
@@ -109,41 +117,62 @@ export function SubmissionsInbox({ refreshToken, onNotify }: SubmissionsInboxPro
         </button>
       </div>
 
-      {/* Kind Filter */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { id: 'all', label: `すべて (${items.length})` },
-            {
-              id: 'message',
-              label: `メッセージ (${items.filter((r) => r.kind === 'message').length})`,
-            },
-            {
-              id: 'inquiry',
-              label: `お問い合わせ (${items.filter((r) => r.kind === 'inquiry').length})`,
-            },
-            {
-              id: 'present',
-              label: `プレゼント (${items.filter((r) => r.kind === 'present').length})`,
-            },
-          ] as { id: FilterKind; label: string }[]
-        ).map((tab) => {
-          const active = filterKind === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterKind(tab.id)}
-              className={`px-3 py-1.5 text-xs font-bold border csm-leaf-sm transition-colors cursor-pointer ${
-                active
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-csm-cyan'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Kind & Campaign Form Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'all', label: `すべて (${items.length})` },
+              {
+                id: 'message',
+                label: `メッセージ (${items.filter((r) => r.kind === 'message').length})`,
+              },
+              {
+                id: 'inquiry',
+                label: `お問い合わせ (${items.filter((r) => r.kind === 'inquiry').length})`,
+              },
+              {
+                id: 'present',
+                label: `プレゼント (${items.filter((r) => r.kind === 'present').length})`,
+              },
+            ] as { id: FilterKind; label: string }[]
+          ).map((tab) => {
+            const active = filterKind === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterKind(tab.id)}
+                className={`px-3 py-1.5 text-xs font-bold border csm-leaf-sm transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-csm-cyan'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {forms.length > 0 && (
+          <select
+            aria-label="企画フォームで絞り込み"
+            value={filterFormId}
+            onChange={(e) => setFilterFormId(e.target.value)}
+            className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-csm-cyan max-w-full"
+          >
+            <option value="all">すべての企画・窓口</option>
+            {forms.map((form) => {
+              const count = items.filter((r) => r.formId === form.id).length;
+              return (
+                <option key={form.id} value={form.id}>
+                  {form.title} ({count})
+                </option>
+              );
+            })}
+          </select>
+        )}
       </div>
 
       {loading ? (
@@ -192,8 +221,13 @@ export function SubmissionsInbox({ refreshToken, onNotify }: SubmissionsInboxPro
                       <span className="font-normal text-slate-600 ml-2">({row.email})</span>
                     )}
                   </div>
-                  {row.subject && (
-                    <div className="text-slate-800 font-bold">件名・企画：{row.subject}</div>
+                  {row.formId && formTitleById.has(row.formId) && (
+                    <div className="text-sky-800 font-bold">
+                      フォーム：{formTitleById.get(row.formId)}
+                    </div>
+                  )}
+                  {row.subject && row.subject !== formTitleById.get(row.formId) && (
+                    <div className="text-slate-800 font-bold">件名：{row.subject}</div>
                   )}
                   {row.keyword && (
                     <div className="text-amber-900">合言葉：{row.keyword}</div>

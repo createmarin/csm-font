@@ -28,6 +28,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidFormId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function isValidNumericId(id, maxLen) {
       return id is string && id.size() >= 1 && id.size() <= maxLen && id.matches('^[0-9]+$');
     }
@@ -207,6 +211,59 @@ service cloud.firestore {
       return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
     }
 
+    function isValidStudioForm(data) {
+      return data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.kind is string
+        && data.kind in ['message', 'inquiry', 'present']
+        && data.description is string
+        && data.description.size() <= 400
+        && data.deadlineText is string
+        && data.deadlineText.size() <= 60
+        && data.bodyLabel is string
+        && data.bodyLabel.size() >= 1
+        && data.bodyLabel.size() <= 60
+        && data.bodyPlaceholder is string
+        && data.bodyPlaceholder.size() <= 120
+        && data.askKeyword is bool
+        && data.keywordLabel is string
+        && data.keywordLabel.size() <= 60
+        && data.askAddress is bool
+        && data.requireEmail is bool
+        && data.isOpen is bool
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 999
+        && data.createdBy is string
+        && data.createdBy.size() >= 1
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasExactStudioFormKeys(data) {
+      let keys = [
+        'title',
+        'kind',
+        'description',
+        'deadlineText',
+        'bodyLabel',
+        'bodyPlaceholder',
+        'askKeyword',
+        'keywordLabel',
+        'askAddress',
+        'requireEmail',
+        'isOpen',
+        'sortOrder',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
     function isValidStudioSubmission(data) {
       return data.uid is string
         && data.uid.size() >= 1
@@ -215,6 +272,7 @@ service cloud.firestore {
         && data.csmIdCode is string
         && data.csmIdCode.size() <= 13
         && data.csmIdCode.matches('^(|CSM-[0-9]{4}-[A-Z0-9]{4})$')
+        && (!('formId' in data) || isValidFormId(data.formId))
         && data.kind is string
         && data.kind in ['message', 'inquiry', 'present']
         && data.status is string
@@ -238,10 +296,11 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function hasExactStudioSubmissionKeys(data) {
+    function hasExactStudioSubmissionCreateKeys(data) {
       let keys = [
         'uid',
         'csmIdCode',
+        'formId',
         'kind',
         'status',
         'name',
@@ -255,6 +314,14 @@ service cloud.firestore {
         'updatedAt'
       ];
       return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isSubmissionTargetFormOpen(formId) {
+      return formId in ['default-message', 'default-inquiry']
+        || (
+          exists(/databases/$(database)/documents/studioForms/$(formId))
+          && get(/databases/$(database)/documents/studioForms/$(formId)).data.isOpen == true
+        );
     }
 
     // --- Collection 0: Admins (managed server-side / console only) ---
@@ -394,7 +461,48 @@ service cloud.firestore {
         && isValidNumericId(articleId, 32);
     }
 
-    // --- Collection 5: Private Studio Submissions Mailbox (Message / Inquiry / Present) ---
+    // --- Collection 5: Admin-Managed Campaign Forms Catalog ---
+    match /studioForms/{formId} {
+      allow get: if isValidFormId(formId)
+        && (existing().isOpen == true || isAdmin());
+
+      allow list: if existing().isOpen == true || isAdmin();
+
+      allow create: if isValidFormId(formId)
+        && isAdmin()
+        && hasExactStudioFormKeys(incoming())
+        && isValidStudioForm(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidFormId(formId)
+        && isAdmin()
+        && isValidStudioForm(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'kind',
+          'description',
+          'deadlineText',
+          'bodyLabel',
+          'bodyPlaceholder',
+          'askKeyword',
+          'keywordLabel',
+          'askAddress',
+          'requireEmail',
+          'isOpen',
+          'sortOrder',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidFormId(formId)
+        && isAdmin();
+    }
+
+    // --- Collection 6: Private Studio Submissions Mailbox (Message / Inquiry / Present) ---
     match /studioSubmissions/{submissionId} {
       allow get: if isValidId(submissionId)
         && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
@@ -404,13 +512,14 @@ service cloud.firestore {
 
       allow create: if isVerifiedUser()
         && isValidId(submissionId)
-        && hasExactStudioSubmissionKeys(incoming())
+        && hasExactStudioSubmissionCreateKeys(incoming())
         && isValidStudioSubmission(incoming())
         && incoming().uid == request.auth.uid
         && incoming().status == 'new'
         && incoming().agreedToPolicy == true
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && isSubmissionTargetFormOpen(incoming().formId);
 
       allow update: if isValidId(submissionId)
         && isAdmin()

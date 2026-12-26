@@ -23,6 +23,7 @@ export type SubmissionStatus = 'new' | 'read' | 'replied' | 'archived';
 export const SUBMISSION_LIMITS = {
   uidMax: 128,
   csmIdCodeMax: 13,
+  formIdMax: 64,
   nameMin: 1,
   nameMax: 60,
   emailMax: 254,
@@ -76,6 +77,7 @@ export interface StudioSubmission {
   id: string;
   uid: string;
   csmIdCode: string;
+  formId: string;
   kind: SubmissionKind;
   status: SubmissionStatus;
   name: string;
@@ -90,6 +92,7 @@ export interface StudioSubmission {
 }
 
 export interface StudioSubmissionInput {
+  formId: string;
   kind: SubmissionKind;
   name: string;
   email: string;
@@ -98,6 +101,13 @@ export interface StudioSubmissionInput {
   keyword: string;
   address: string;
   agreedToPolicy: boolean;
+}
+
+export interface SubmissionValidationOptions {
+  requireEmail?: boolean;
+  requireSubject?: boolean;
+  keepKeyword?: boolean;
+  keepAddress?: boolean;
 }
 
 function clampText(raw: string | undefined | null, maxLen: number): string {
@@ -129,7 +139,10 @@ export function formatReceiptCode(submissionId: string): string {
   return clean.slice(-8) || 'CSMFORM';
 }
 
-export function validateSubmissionInput(input: StudioSubmissionInput): string | null {
+export function validateSubmissionInput(
+  input: StudioSubmissionInput,
+  options?: SubmissionValidationOptions
+): string | null {
   const name = input.name.trim();
   const email = input.email.trim();
   const subject = input.subject.trim();
@@ -137,11 +150,14 @@ export function validateSubmissionInput(input: StudioSubmissionInput): string | 
   const keyword = input.keyword.trim();
   const address = input.address.trim();
 
+  const requireEmail = options?.requireEmail ?? input.kind !== 'message';
+  const requireSubject = options?.requireSubject ?? (input.kind === 'inquiry' || input.kind === 'present');
+
   if (name.length < SUBMISSION_LIMITS.nameMin || name.length > SUBMISSION_LIMITS.nameMax) {
     return `お名前（ニックネーム）は1〜${SUBMISSION_LIMITS.nameMax}文字で入力してください。`;
   }
 
-  if (input.kind === 'inquiry' || input.kind === 'present') {
+  if (requireEmail) {
     if (!email || !SUBMISSION_PATTERNS.email.test(email)) {
       return '有効なメールアドレスを入力してください。';
     }
@@ -152,11 +168,10 @@ export function validateSubmissionInput(input: StudioSubmissionInput): string | 
     return `メールアドレスは${SUBMISSION_LIMITS.emailMax}文字以内で入力してください。`;
   }
 
-  if (input.kind === 'inquiry' && !subject) {
-    return 'お問い合わせの件名を入力してください。';
-  }
-  if (input.kind === 'present' && !subject) {
-    return '応募する企画・キャンペーン名を入力してください。';
+  if (requireSubject && !subject) {
+    return input.kind === 'present'
+      ? '応募する企画・キャンペーン名を入力してください。'
+      : 'お問い合わせの件名を入力してください。';
   }
   if (subject.length > SUBMISSION_LIMITS.subjectMax) {
     return `件名・企画名は${SUBMISSION_LIMITS.subjectMax}文字以内で入力してください。`;
@@ -196,6 +211,7 @@ function docToSubmission(id: string, data: Record<string, unknown>): StudioSubmi
     id,
     uid: String(data.uid ?? ''),
     csmIdCode: String(data.csmIdCode ?? ''),
+    formId: String(data.formId ?? ''),
     kind,
     status,
     name: String(data.name ?? ''),
@@ -213,23 +229,27 @@ function docToSubmission(id: string, data: Record<string, unknown>): StudioSubmi
 export async function createStudioSubmission(
   uid: string,
   csmIdCode: string | null | undefined,
-  input: StudioSubmissionInput
+  input: StudioSubmissionInput,
+  options?: { keepKeyword?: boolean; keepAddress?: boolean }
 ): Promise<StudioSubmission> {
   const id = generateSubmissionId();
   const safeCode =
     csmIdCode && SUBMISSION_PATTERNS.csmIdCode.test(csmIdCode) ? csmIdCode : '';
+  const keepKeyword = options?.keepKeyword ?? input.kind === 'present';
+  const keepAddress = options?.keepAddress ?? input.kind === 'present';
 
   const payload = {
     uid: clampText(uid, SUBMISSION_LIMITS.uidMax),
     csmIdCode: safeCode,
+    formId: clampText(input.formId, SUBMISSION_LIMITS.formIdMax) || 'default-inquiry',
     kind: input.kind,
     status: 'new' as const,
     name: clampText(input.name, SUBMISSION_LIMITS.nameMax),
     email: clampText(input.email, SUBMISSION_LIMITS.emailMax),
     subject: clampText(input.subject, SUBMISSION_LIMITS.subjectMax),
     body: clampText(input.body, SUBMISSION_LIMITS.bodyMax),
-    keyword: input.kind === 'present' ? clampText(input.keyword, SUBMISSION_LIMITS.keywordMax) : '',
-    address: input.kind === 'present' ? clampText(input.address, SUBMISSION_LIMITS.addressMax) : '',
+    keyword: keepKeyword ? clampText(input.keyword, SUBMISSION_LIMITS.keywordMax) : '',
+    address: keepAddress ? clampText(input.address, SUBMISSION_LIMITS.addressMax) : '',
     agreedToPolicy: true,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -247,6 +267,7 @@ export async function createStudioSubmission(
     id,
     uid: payload.uid,
     csmIdCode: payload.csmIdCode,
+    formId: payload.formId,
     kind: payload.kind,
     status: 'new',
     name: payload.name,
