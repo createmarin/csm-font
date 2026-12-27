@@ -108,7 +108,7 @@ export function InfoSection({
                 公式フォーム（CSM-Forms）
               </h4>
             </div>
-            <span className="text-xs font-mono text-slate-500">form.csmarin.com</span>
+            <span className="text-xs font-sans text-slate-500">form.csmarin.com</span>
           </div>
 
           {redirectedFormUrl && (
@@ -205,7 +205,7 @@ export function InfoSection({
               </div>
               <div className="flex justify-between gap-4 py-3">
                 <dt className="text-slate-500 shrink-0">英文スタジオ名</dt>
-                <dd className="font-bold text-slate-900 text-right font-chakra tracking-wide">
+                <dd className="font-bold text-slate-900 text-right font-sans tracking-wide">
                   CREATIVE STUDIO MARIN
                 </dd>
               </div>

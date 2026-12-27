@@ -90,7 +90,7 @@ export function CsmPassportCard({
               className="h-6 w-auto object-contain block"
             />
           </span>
-          <span className={`text-[11px] font-bold tracking-widest font-chakra ${theme.accent}`}>
+          <span className={`text-[11px] font-bold tracking-widest font-sans ${theme.accent}`}>
             PASSPORT
           </span>
         </div>
@@ -109,9 +109,9 @@ export function CsmPassportCard({
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-300 mt-0.5 flex-wrap">
             {handle ? (
-              <span className="font-mono text-slate-200 truncate">@{handle}</span>
+              <span className="font-sans text-slate-200 truncate">@{handle}</span>
             ) : (
-              <span className="font-mono text-slate-400">未登録ゲスト</span>
+              <span className="font-sans text-slate-400">未登録ゲスト</span>
             )}
             {roleTitle ? (
               <>
@@ -120,7 +120,7 @@ export function CsmPassportCard({
               </>
             ) : null}
           </div>
-          <div className="text-[11px] font-mono text-slate-300/90 mt-1.5 tabular-nums tracking-wider">
+          <div className="text-[11px] font-clock text-slate-300/90 mt-1.5 tabular-nums tracking-wider">
             {csmIdCode}
           </div>
         </div>
@@ -137,7 +137,7 @@ export function CsmPassportCard({
             状態: {isGateCheckedIn ? '入場済（通過）' : '未入場'}
           </div>
         </div>
-        <div className={`flex items-center gap-1 font-chakra font-bold text-[11px] shrink-0 ${theme.accent}`}>
+        <div className={`flex items-center gap-1 font-sans font-bold text-[11px] shrink-0 ${theme.accent}`}>
           <span className="whitespace-nowrap">
             {interactive ? (isGateCheckedIn ? 'タッチして出場' : 'タッチして入場') : 'IC PASS'}
           </span>

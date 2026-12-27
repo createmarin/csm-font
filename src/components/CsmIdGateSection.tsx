@@ -489,7 +489,7 @@ export function CsmIdGateSection({ onNotify }: CsmIdGateSectionProps) {
               <dl className="space-y-2 text-xs">
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-500 shrink-0">メールアドレス</dt>
-                  <dd className="text-slate-900 font-mono truncate">
+                  <dd className="text-slate-900 font-sans truncate">
                     {privateInfo?.email || user.email || '未設定'}
                   </dd>
                 </div>
@@ -501,7 +501,7 @@ export function CsmIdGateSection({ onNotify }: CsmIdGateSectionProps) {
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-500 shrink-0">パスID</dt>
-                  <dd className="text-sky-700 font-mono tabular-nums font-medium">{previewCode}</dd>
+                  <dd className="text-sky-700 font-clock tabular-nums font-medium">{previewCode}</dd>
                 </div>
               </dl>
             </div>
@@ -579,7 +579,7 @@ export function CsmIdGateSection({ onNotify }: CsmIdGateSectionProps) {
                       </span>
                     </div>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-sans">
                         @
                       </span>
                       <input
@@ -589,7 +589,7 @@ export function CsmIdGateSection({ onNotify }: CsmIdGateSectionProps) {
                         value={form.handle}
                         onChange={(e) => updateField('handle', e.target.value)}
                         placeholder="marin_member"
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-7 pr-3 py-2.5 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 focus:bg-white"
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-7 pr-3 py-2.5 text-sm font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 focus:bg-white"
                       />
                     </div>
                     {errors.handle && <p className="text-xs text-red-600">{errors.handle}</p>}
@@ -892,8 +892,8 @@ export function CsmIdGateSection({ onNotify }: CsmIdGateSectionProps) {
                       <h4 className="font-bold text-base text-slate-900">
                         登録プロフィール情報
                       </h4>
-                      <p className="text-xs text-slate-500 mt-0.5 font-mono">
-                        CSM-ID：{profile.csmIdCode}
+                      <p className="text-xs text-slate-500 mt-0.5 font-sans">
+                        CSM-ID：<span className="font-clock tracking-wider">{profile.csmIdCode}</span>
                       </p>
                     </div>
                     <span className="text-xs font-bold text-emerald-700">
@@ -908,7 +908,7 @@ export function CsmIdGateSection({ onNotify }: CsmIdGateSectionProps) {
                     </div>
                     <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4 py-3">
                       <dt className="text-slate-500 shrink-0">CSMハンドル</dt>
-                      <dd className="font-mono text-sky-700 font-medium">@{profile.handle}</dd>
+                      <dd className="font-sans text-sky-700 font-medium">@{profile.handle}</dd>
                     </div>
                     <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4 py-3">
                       <dt className="text-slate-500 shrink-0">肩書き / 役割</dt>

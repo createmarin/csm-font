@@ -131,7 +131,7 @@ export function CsmLiSection({
               >
                 短縮コード（数字5桁）
               </label>
-              <span className="text-xs text-slate-500 font-chakra">
+              <span className="text-xs text-slate-500 font-clock">
                 {code.length} / 5
               </span>
             </div>
@@ -173,10 +173,10 @@ export function CsmLiSection({
             </div>
 
             <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-mono break-all">
+              <span className="font-sans break-all">
                 仮URL: https://hub.csmarin.com/?li={code.padEnd(5, '0')}
               </span>
-              <span className="font-mono text-violet-700 break-all">
+              <span className="font-sans text-violet-700 break-all">
                 予定: https://csm.li/{code.padEnd(5, '0')}/
               </span>
             </div>
@@ -248,7 +248,7 @@ export function CsmLiSection({
                 </div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 csm-leaf-sm px-3 py-2 text-xs text-slate-700 font-mono break-all">
+              <div className="bg-slate-50 border border-slate-200 csm-leaf-sm px-3 py-2 text-xs text-slate-700 font-sans break-all">
                 {matchedEntry.url}
               </div>
 
@@ -298,7 +298,7 @@ export function CsmLiSection({
               <p className="text-xs text-amber-800 leading-relaxed">
                 現在は仮運用中のため、登録済みの5桁コードのみ移動できます。
                 csm.li ドメイン取得後は{' '}
-                <span className="font-mono">{buildPlannedCsmLiUrl(code)}</span>{' '}
+                <span className="font-sans">{buildPlannedCsmLiUrl(code)}</span>{' '}
                 へ対応予定です。
               </p>
             </div>

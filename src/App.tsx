@@ -363,7 +363,7 @@ export default function App() {
                 onError={() => setLogoFailed(true)}
               />
             ) : (
-              <span className="font-chakra font-black text-4xl sm:text-5xl text-slate-900 tracking-wide whitespace-nowrap py-5 sm:py-6 md:py-7">
+              <span className="font-sans font-extrabold text-4xl sm:text-5xl text-slate-900 tracking-wide whitespace-nowrap py-5 sm:py-6 md:py-7">
                 CSM-Hub
               </span>
             )}
@@ -410,7 +410,7 @@ export default function App() {
                 }`}
               >
                 <div className="flex items-center justify-between mb-2.5 gap-2">
-                  <span className={`text-xs font-bold font-chakra ${tab.accentText}`}>
+                  <span className={`text-xs font-bold font-sans ${tab.accentText}`}>
                     {tab.track}
                   </span>
                   {tab.logo ? (

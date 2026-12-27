@@ -85,8 +85,8 @@ export function LaunchCountdownBanner() {
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-bold text-csm-cyan tracking-wider font-chakra">
-                2026.12.27 <span className="font-clock">17:00</span> OPEN
+              <div className="text-[11px] font-bold text-csm-cyan tracking-wider font-sans">
+                <span className="font-clock">2026.12.27 17:00</span> OPEN
               </div>
               <p className="text-sm sm:text-base font-bold text-white leading-snug">
                 CSM-Hub・CSM-ID 正式サービスを開始しました
@@ -127,7 +127,7 @@ export function LaunchCountdownBanner() {
           </div>
           <div className="min-w-0">
             <div className="text-[11px] font-bold text-csm-cyan tracking-wider flex items-center gap-2 flex-wrap">
-              <span className="font-chakra">GRAND OPEN</span>
+              <span className="font-sans">GRAND OPEN</span>
               <span className="text-slate-300 font-normal">
                 2026年12月27日 <span className="font-clock tabular-nums">17:00</span>（日本時間）
               </span>

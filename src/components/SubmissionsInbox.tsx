@@ -200,11 +200,11 @@ export function SubmissionsInbox({ forms, refreshToken, onNotify }: SubmissionsI
                     >
                       {SUBMISSION_STATUS_LABELS[row.status].label}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-500">
+                    <span className="text-[11px] font-clock text-slate-500">
                       #{formatReceiptCode(row.id)}
                     </span>
                     {row.csmIdCode && (
-                      <span className="text-[11px] font-mono text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-xs">
+                      <span className="text-[11px] font-clock text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-xs">
                         {row.csmIdCode}
                       </span>
                     )}

@@ -229,7 +229,7 @@ export function FormManagerPanel({
       </div>
 
       <p className="text-xs text-slate-600 leading-relaxed">
-        プレゼント企画や意見募集など、企画ごとに専用フォームを作成できます。作成すると上のフォーム一覧にカードとして並び、専用リンク（<code className="font-mono bg-slate-100 px-1 rounded-xs">?form=...</code>）を Bilog や X に直接貼れます。
+        プレゼント企画や意見募集など、企画ごとに専用フォームを作成できます。作成すると上のフォーム一覧にカードとして並び、専用リンク（<code className="font-sans bg-slate-100 px-1 rounded-xs">?form=...</code>）を Bilog や X に直接貼れます。
       </p>
 
       {editorOpen && (

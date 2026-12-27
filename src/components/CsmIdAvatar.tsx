@@ -40,7 +40,7 @@ export function CsmIdAvatar({ name, photoURL, color, size = 'md' }: CsmIdAvatarP
           onError={() => setFailedSrc(photoURL ?? null)}
         />
       ) : (
-        <span className="font-chakra">{initial}</span>
+        <span className="font-sans">{initial}</span>
       )}
     </div>
   );

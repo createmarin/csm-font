@@ -86,7 +86,7 @@ export function DepartureBoard({
             </span>
             <span>路線案内</span>
           </h2>
-          <span className="text-slate-500 text-xs font-chakra hidden sm:inline">
+          <span className="text-slate-500 text-xs font-dot hidden sm:inline">
             · TERMINAL
           </span>
         </div>

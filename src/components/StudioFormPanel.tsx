@@ -459,7 +459,7 @@ export function StudioFormPanel({
               </div>
               <p className="text-xs text-emerald-900/80">
                 受付番号：
-                <span className="font-mono font-bold bg-white border border-emerald-200 px-1.5 py-0.5 rounded-xs">
+                <span className="font-clock font-bold bg-white border border-emerald-200 px-1.5 py-0.5 rounded-xs">
                   {formatReceiptCode(lastSubmitted.id)}
                 </span>
               </p>
@@ -747,7 +747,7 @@ export function StudioFormPanel({
                           >
                             {SUBMISSION_STATUS_LABELS[row.status].label}
                           </span>
-                          <span className="text-[11px] font-mono text-slate-500">
+                          <span className="text-[11px] font-clock text-slate-500">
                             #{formatReceiptCode(row.id)}
                           </span>
                         </div>
