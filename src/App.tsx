@@ -7,6 +7,8 @@ import { DepartureBoard } from './components/DepartureBoard';
 import { InfoSection } from './components/InfoSection';
 import { LaunchCountdownBanner } from './components/LaunchCountdownBanner';
 import { LegalModal } from './components/LegalModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { StoreSection } from './components/StoreSection';
 import {
   playBilogApproachBroadcast,
@@ -370,6 +372,9 @@ export default function App() {
           </button>
         </div>
 
+        {/* Home Screen Install Button (auto-hidden when already installed or unsupported) */}
+        <PWAInstallButton />
+
         {/* Launch Countdown Banner (auto-switches at 2026-12-27 17:00 JST) */}
         <LaunchCountdownBanner />
 
@@ -548,6 +553,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

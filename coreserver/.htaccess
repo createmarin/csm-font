@@ -3,12 +3,19 @@ Options -Indexes
 <IfModule mod_mime.c>
   AddType font/woff2 .woff2
   AddType application/javascript .js .mjs
+  AddType application/manifest+json .webmanifest
 </IfModule>
 
 <IfModule mod_headers.c>
   <FilesMatch "^bilog-widget\.js$">
     Header set Access-Control-Allow-Origin "*"
     Header set Cache-Control "public, max-age=300"
+  </FilesMatch>
+  <FilesMatch "^(sw|registerSW)\.js$">
+    Header set Cache-Control "no-cache, max-age=0, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "^manifest\.webmanifest$">
+    Header set Cache-Control "public, max-age=3600"
   </FilesMatch>
 </IfModule>
 
